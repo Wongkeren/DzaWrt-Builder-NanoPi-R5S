@@ -16,13 +16,14 @@ POS=()
 for a in "$@"; do
   case "$a" in
     --dry-run) DRY_RUN=1 ;;
-    nikki=*|openclash=*|tomato=*|adguard=*|dzaparental=*|jarviswrt=*|panel_dzawrt=*)
+    nikki=*|openclash=*|tomato=*|adguard=*|dzaparental=*|jarviswrt=*|panel_dzawrt=*|optimasi_starlink=*)
       k="${a%%=*}"; v="${a#*=}"
       case "$k" in
         nikki) NIKKI="$v" ;; openclash) OPENCLASH="$v" ;;
         tomato) TOMATO="$v" ;; adguard) ADGUARD="$v" ;;
         dzaparental) DZAPARENTAL="$v" ;; jarviswrt) JARVISWRT="$v" ;;
         panel_dzawrt) PANEL_DZAWRT="$v" ;;
+        optimasi_starlink) OPTIMASI_STARLINK="$v" ;;
       esac ;;
     *=*) echo "Pilihan tidak dikenal: $a"; exit 1 ;;
     *) POS+=("$a") ;;
@@ -46,6 +47,7 @@ ADGUARD="$(bool adguard "${ADGUARD:-false}")"
 DZAPARENTAL="$(bool dzaparental "${DZAPARENTAL:-false}")"
 JARVISWRT="$(bool jarviswrt "${JARVISWRT:-false}")"
 PANEL_DZAWRT="$(bool panel_dzawrt "${PANEL_DZAWRT:-true}")"
+OPTIMASI_STARLINK="$(bool optimasi_starlink "${OPTIMASI_STARLINK:-false}")"
 case "$PILIH" in
   official-25.12.6) SUMBER=official; VERSI=25.12.6; PREFIX=openwrt;    BASE=https://downloads.openwrt.org/releases;    PKGVER=25.12.6 ;;
   official-24.10.8) SUMBER=official; VERSI=24.10.8; PREFIX=openwrt;    BASE=https://downloads.openwrt.org/releases;    PKGVER=24.10.8 ;;
@@ -64,20 +66,21 @@ case "$PKGVER" in
     fi
     echo "PERINGATAN: modemdata hanya .apk cabang 25, dilewati untuk $PILIH." >&2 ;;
 esac
-PILIHAN="nikki=$NIKKI,openclash=$OPENCLASH,tomato=$TOMATO,adguard=$ADGUARD,dzaparental=$DZAPARENTAL,jarviswrt=$JARVISWRT,panel_dzawrt=$PANEL_DZAWRT,modemdata=selalu-25"
+PILIHAN="nikki=$NIKKI,openclash=$OPENCLASH,tomato=$TOMATO,adguard=$ADGUARD,dzaparental=$DZAPARENTAL,jarviswrt=$JARVISWRT,panel_dzawrt=$PANEL_DZAWRT,optimasi_starlink=$OPTIMASI_STARLINK,modemdata=selalu-25"
 daftar() { # pasangan nama=nilai... -> nama yang on, koma; '-' bila kosong
   local out="" p
   for p in "$@"; do [ "${p#*=}" = on ] && out="${out:+$out,}${p%%=*}"; done
   echo "${out:--}"
 }
 APPS="$(daftar "nikki=$NIKKI" "openclash=$OPENCLASH" "tomato=$TOMATO" "adguard=$ADGUARD")"
-PKGS="$(daftar "dzaparental=$DZAPARENTAL" "panel_dzawrt=$PANEL_DZAWRT" "jarviswrt=$JARVISWRT")"
+PKGS="$(daftar "dzaparental=$DZAPARENTAL" "panel_dzawrt=$PANEL_DZAWRT" "jarviswrt=$JARVISWRT" "optimasi_starlink=$OPTIMASI_STARLINK")"
 # Dependensi ImageBuilder per aplikasi, sama daftar builder STB.
 DEPS="sms-tool" # modemdata selalu: comgt chat sms-tool jsonfilter
 [ "$NIKKI" = on ] && DEPS="$DEPS ip-full kmod-dummy kmod-inet-diag kmod-nft-socket kmod-nft-tproxy kmod-tun yq"
 [ "$OPENCLASH" = on ] && DEPS="$DEPS bash ip-full kmod-tun kmod-nft-tproxy kmod-inet-diag luci-compat ruby ruby-yaml unzip"
 [ "$TOMATO" = on ] && DEPS="$DEPS kmod-tun ip-full"
 [ "$ADGUARD" = on ] && DEPS="$DEPS adguardhome luci-app-adguardhome"
+[ "$OPTIMASI_STARLINK" = on ] && DEPS="$DEPS sqm-scripts kmod-sched-cake"
 [ "$DZAPARENTAL" = on ] && DEPS="$DEPS https-dns-proxy px5g iptables-mod-filter conntrack coreutils-sha256sum iptables-nft ip6tables-nft ca-bundle libustream-mbedtls"
 # panel_dzawrt: coreutils-base64 coreutils-timeout; jarviswrt: jsonfilter ip-full (sudah dasar).
 RAW="$(bash scripts/modem-packages.sh "$MODEM") luci luci-theme-material dnsmasq-full -dnsmasq https-dns-proxy nftables iptables-nft ip-full ca-bundle curl jsonfilter flock coreutils-base64 coreutils-timeout conntrack $DEPS"
