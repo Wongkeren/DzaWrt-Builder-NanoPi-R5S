@@ -27,8 +27,9 @@ CHOICES = {
     'dzaparental': ('dzaparental', 'luci-app-dzaparental'),
     'panel_dzawrt': ('dzawrt',),
     'jarviswrt': ('jarviswrt',),
+    'optimasi_starlink': ('optimasi-starlink', 'luci-app-optimasi-starlink'),
 }
-DEFAULTS = {'dzaparental': 'false', 'panel_dzawrt': 'true', 'jarviswrt': 'false'}
+DEFAULTS = {'dzaparental': 'false', 'panel_dzawrt': 'true', 'jarviswrt': 'false', 'optimasi_starlink': 'false'}
 INSTALL = '''#!/bin/sh
 # Pasang package DzaWrt tertanam (offline, dependensi sudah di image).
 LOG=/root/dzawrt-packages/install.log

@@ -41,6 +41,10 @@ on:
         description: JarvisWrt (saklar Remote bawaan OFF)
         type: boolean
         default: false
+      optimasi_starlink:
+        description: Optimasi Starlink (dibuat oleh DzaWrt, master OFF)
+        type: boolean
+        default: false
       panel_dzawrt:
         description: Panel DzaWrt
         type: boolean
@@ -62,6 +66,7 @@ jobs:
           ADGUARD: '${{ inputs.adguard }}'
           DZAPARENTAL: '${{ inputs.dzaparental }}'
           JARVISWRT: '${{ inputs.jarviswrt }}'
+          OPTIMASI_STARLINK: '${{ inputs.optimasi_starlink }}'
           PANEL_DZAWRT: '${{ inputs.panel_dzawrt }}'
         run: bash scripts/build-r5s.sh '${{ inputs.sumber }}' '${{ inputs.rootfs_mib }}' '${{ inputs.manajer_modem }}'
       - uses: actions/upload-artifact@v4
