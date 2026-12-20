@@ -1,0 +1,13 @@
+#!/bin/sh
+# DzaWrt NanoPi R5S first-boot. Aman: gagal satu langkah tidak menggagalkan boot.
+uci set system.@system[0].hostname='Dza-Wrt' 2>/dev/null
+uci set system.@system[0].zonename='Asia/Jakarta' 2>/dev/null
+uci set system.@system[0].timezone='WIB-7' 2>/dev/null
+uci -q delete system.ntp.server
+uci add_list system.ntp.server='id.pool.ntp.org'
+uci add_list system.ntp.server='0.openwrt.pool.ntp.org'
+uci commit system 2>/dev/null
+echo "DzaWrt" > /etc/banner
+printf 'root\nroot\n' | passwd root >/dev/null 2>&1
+[ -d /www/luci-static/material ] && uci set luci.main.mediaurlbase='/luci-static/material' && uci commit luci
+exit 0
