@@ -1,0 +1,273 @@
+#!/usr/bin/env python3
+"""Uji sandbox builder R5S tanpa jaringan/build penuh.
+
+Memeriksa pilihan workflow sama builder STB, dry-run pilihan,
+Nikki/OpenClash .ipk 23/24 dan wwand 25 saja, vendor modemdata, dan notes/README/
+deskripsi yang mencerminkan pilihan terpilih.
+"""
+import hashlib, importlib.util, os, pathlib, re, subprocess, sys
+
+root = pathlib.Path(__file__).resolve().parents[1]
+ok = []
+
+
+def check(name, cond):
+    ok.append(bool(cond))
+    print(('LULUS' if cond else 'GAGAL'), name)
+
+
+def run(cmd, env=None):
+    e = {k: v for k, v in os.environ.items()
+         if k not in ('NIKKI', 'OPENCLASH', 'TOMATO', 'ADGUARD',
+                      'DZAPARENTAL', 'JARVISWRT', 'PANEL_DZAWRT',
+                      'DZAWRT_PACKAGES')}
+    e.update(env or {})
+    return subprocess.run(cmd, capture_output=True, text=True, env=e)
+
+
+for f in ['scripts/build-r5s.sh', 'scripts/inject-packages.py',
+          'scripts/inject-apps.py', 'scripts/make-notes.sh',
+          'scripts/modem-packages.sh', 'scripts/wwand-firstboot.sh',
+          'scripts/publish-latest.sh', 'workflow-siap/builder-nanopi-r5s.yml',
+          'files/etc/uci-defaults/99-dzawrt-r5s', 'README.md',
+          'DESKRIPSI-GITHUB.txt']:
+    check(f'ada {f}', (root / f).exists())
+
+for sh in ['scripts/build-r5s.sh', 'scripts/make-notes.sh',
+           'scripts/modem-packages.sh', 'scripts/publish-latest.sh']:
+    check(f'sintaks bash {sh}',
+          run(['bash', '-n', str(root / sh)]).returncode == 0)
+check('sintaks sh overlay', run(
+    ['sh', '-n', str(root / 'files/etc/uci-defaults/99-dzawrt-r5s')]
+).returncode == 0)
+for py in ['scripts/inject-packages.py', 'scripts/inject-apps.py']:
+    check(f'sintaks python {py}', run(
+        [sys.executable, '-m', 'py_compile', str(root / py)]).returncode == 0)
+
+# --- Workflow: pilihan sama builder STB ---
+wf = (root / 'workflow-siap/builder-nanopi-r5s.yml').read_text()
+for kata in ['sumber:', 'rootfs_mib:', 'manajer_modem:', 'workflow_dispatch',
+             'official-24.10.8', 'official-25.12.6', 'immortal-23.05.7',
+             'publish-latest.sh']:
+    check(f'workflow berisi {kata}', kata in wf)
+check('workflow manajer_modem bawaan wwand',
+      re.search(r'manajer_modem:.*?default: wwand', wf, re.S) is not None)
+for app in ['nikki', 'openclash', 'tomato', 'adguard', 'dzaparental',
+            'jarviswrt']:
+    check(f'workflow {app} boolean bawaan false',
+          re.search(rf'\n      {app}:\n.*?type: boolean\n.*?default: false',
+                    wf, re.S) is not None)
+    check(f'workflow env {app.upper()} diteruskan',
+          f"{app.upper()}: '${{{{ inputs.{app} }}}}'" in wf)
+check('workflow panel_dzawrt boolean bawaan true',
+      re.search(r'\n      panel_dzawrt:\n.*?type: boolean\n.*?default: true',
+                wf, re.S) is not None)
+check('workflow env PANEL_DZAWRT diteruskan',
+      "PANEL_DZAWRT: '${{ inputs.panel_dzawrt }}'" in wf)
+try:
+    import yaml
+    doc = yaml.safe_load(wf)
+    inputs = doc[True]['workflow_dispatch']['inputs']
+    check('workflow YAML valid + bawaan persis',
+          inputs['manajer_modem']['default'] == 'wwand'
+          and inputs['panel_dzawrt']['default'] is True
+          and inputs['nikki']['default'] is False)
+except ImportError:
+    print('LEWAT parse YAML (pyyaml tidak ada)')
+
+# --- Vendor modemdata selalu, terpaku SHA256 ---
+vendor = root / 'files/root/dzawrt-apps-vendor'
+pins = {
+    'modemdata-20261017-r1.apk':
+        'e1b0313ff57fe362b301fce26370c9149025b9837d52995e15eaa5bec7d0bc00',
+    'luci-app-modemdata-1.0.32-r20260709.apk':
+        '9842b779b2218d6a73dde70bbd4569d98fc3047ba139c951b8c374edc93d8132',
+}
+check('vendor modemdata tepat 2 apk',
+      sorted(p.name[:-4] for p in vendor.glob('*.apk.b64')) == sorted(pins))
+for name, sha in pins.items():
+    import base64 as _b64
+    _f = vendor / (name + '.b64')
+    data = _b64.b64decode(''.join(_f.read_text().split())) if _f.exists() else b''
+    check(f'vendor {name} sha256 terpaku',
+          hashlib.sha256(data).hexdigest() == sha)
+
+# --- Dry-run pilihan tanpa jaringan ---
+build = ['bash', str(root / 'scripts/build-r5s.sh'), '--dry-run']
+r = run(build + ['official-25.12.6', '1024', 'wwand'])
+check('dry-run bawaan 25 wwand lulus', r.returncode == 0)
+check('dry-run bawaan modemdata selalu + panel saja',
+      'modemdata=selalu' in r.stdout and 'panel_dzawrt=on' in r.stdout
+      and 'nikki=off' in r.stdout and 'dzawrt' in r.stdout)
+check('dry-run bawaan deps modemdata, tanpa deps aplikasi mati',
+      'sms-tool' in r.stdout and 'adguardhome' not in r.stdout
+      and 'ruby-yaml' not in r.stdout and 'yq' not in r.stdout.split())
+check('dry-run tanpa jaringan dinyatakan', 'tanpa jaringan' in r.stdout)
+
+r = run(build + ['official-25.12.6', '2048', 'modemmanager',
+                 'nikki=true', 'openclash=true', 'tomato=true',
+                 'adguard=true', 'dzaparental=true', 'jarviswrt=true',
+                 'panel_dzawrt=true'])
+check('dry-run semua aplikasi on lulus', r.returncode == 0)
+for kata in ['luci-app-nikki-1.27.0-r1.apk',
+             'bc4290bdb532b5020f81e6d16f1ebd07d2e55b81ee00d24829d156a0b8cf7379',
+             'nikki-2026.12.12-r1.apk', 'mihomo-meta-1.19.35.apk',
+             'luci-app-openclash-0.48.002.apk',
+             'mihomo-linux-arm64-v1.19.35.gz',
+             'luci-app-tomato-tunnel_1.8.2_aarch64_generic.apk',
+             'tomato-tunnel-xray_26.11.9_aarch64_generic.apk',
+             'adguardhome', 'luci-app-adguardhome',
+             'dzaparental,luci-app-dzaparental,dzawrt,jarviswrt',
+             'modemdata-20261017-r1.apk']:
+    check(f'dry-run semua on berisi {kata[:44]}', kata in r.stdout)
+pkgs_line = next((l for l in r.stdout.splitlines()
+                  if l.startswith('PACKAGES')), '')
+for dep in ['yq', 'kmod-dummy', 'kmod-nft-socket', 'ruby-yaml',
+            'luci-compat', 'unzip', 'kmod-tun', 'adguardhome',
+            'luci-app-adguardhome', 'px5g', 'coreutils-sha256sum',
+            'ip6tables-nft', 'libustream-mbedtls', 'sms-tool',
+            'modemmanager']:
+    check(f'deps ImageBuilder semua on: {dep}', dep in pkgs_line.split())
+check('deps tanpa duplikat',
+      len(pkgs_line.split()[2:]) == len(set(pkgs_line.split()[2:])))
+
+r = run(build + ['official-25.12.6', '1024', 'wwand', 'panel_dzawrt=false'])
+check('dry-run semua package mati tidak unduh package',
+      r.returncode == 0 and 'tidak unduh apa pun' in r.stdout
+      and 'RENCANA unduh' not in r.stdout)
+check('dry-run semua mati modemdata tetap direncanakan',
+      'RENCANA salin [modemdata]' in r.stdout)
+
+r = run(build + ['immortal-25.12.2', '512', 'wwand'],
+        env={'NIKKI': 'true', 'ADGUARD': 'on', 'PANEL_DZAWRT': 'false'})
+check('dry-run pilihan dari env dihormati',
+      r.returncode == 0 and 'nikki=on' in r.stdout
+      and 'adguard=on' in r.stdout and 'panel_dzawrt=off' in r.stdout
+      and 'luci-app-nikki' in r.stdout)
+
+# --- Cabang 23/24: Nikki/OpenClash .ipk ikut, wwand gagal ---
+r = run(build + ['official-24.10.8', '1024', 'wwand'])
+check('cabang 24 wwand gagal jelas', r.returncode != 0 and 'wwand hanya' in r.stderr)
+r = run(build + ['--dry-run', 'official-24.10.8', '1024', 'modemmanager', 'nikki=true', 'openclash=true'])
+check('cabang 24 nikki/openclash .ipk direncanakan',
+      r.returncode == 0 and 'nikki_aarch64_generic-openwrt-24.10.tar.gz' in r.stdout
+      and 'luci-app-openclash_0.48.002_all.ipk' in r.stdout
+      and 'modemdata hanya .apk' in r.stdout + r.stderr)
+r = run(build + ['--dry-run', 'immortal-23.05.7', '1024', 'modemmanager', 'nikki=true', 'openclash=true'])
+check('cabang 23 nikki/openclash .ipk direncanakan',
+      r.returncode == 0 and 'nikki_aarch64_generic-openwrt-23.05.tar.gz' in r.stdout
+      and 'luci-app-openclash_0.48.002_all.ipk' in r.stdout)
+
+# --- inject-apps/inject-packages langsung ---
+r = run([sys.executable, str(root / 'scripts/inject-apps.py'),
+         '--dry-run', '25.12.6', '/tmp/overlay-uji', '-'])
+check('inject-apps semua off hanya modemdata',
+      r.returncode == 0 and 'RENCANA unduh' not in r.stdout
+      and r.stdout.count('RENCANA salin [modemdata]') == 2)
+r = run([sys.executable, str(root / 'scripts/inject-packages.py'),
+         '--dry-run', '25.12.6', '/tmp/overlay-uji', '-'])
+check('inject-packages semua off tidak unduh',
+      r.returncode == 0 and 'tidak unduh apa pun' in r.stdout)
+r = run([sys.executable, str(root / 'scripts/inject-packages.py'),
+         '--dry-run', '24.10.8', '/tmp/overlay-uji', 'dzaparental'])
+check('inject-packages filter dzaparental saja',
+      r.returncode == 0
+      and 'dzaparental,luci-app-dzaparental' in r.stdout
+      and 'jarviswrt' not in r.stdout.split('->')[1].split(', format')[0])
+
+import tempfile
+with tempfile.TemporaryDirectory() as td:
+    ov = pathlib.Path(td) / 'files'
+    (ov / 'root/dzawrt-apps-vendor').mkdir(parents=True)
+    r = run([sys.executable, str(root / 'scripts/inject-apps.py'),
+             '25.12.6', str(ov), 'adguard'])
+    check('inject-apps nyata adguard: modemdata tersalin, tanpa unduh',
+          r.returncode == 0
+          and sorted(p.name for p in (ov / 'root/dzawrt-apps').glob('*.apk'))
+          == sorted(pins)
+          and (ov / 'etc/uci-defaults/99-zz-dzawrt-apps').exists()
+          and (ov / 'etc/uci-defaults/97-dzawrt-adguard').exists()
+          and not (ov / 'root/dzawrt-apps-vendor').exists())
+    r = run([sys.executable, str(root / 'scripts/inject-packages.py'),
+             '25.12.6', str(ov), '-'])
+    check('inject-packages nyata semua off: tidak ada berkas package',
+          r.returncode == 0
+          and not (ov / 'root/dzawrt-packages').exists())
+
+spec = importlib.util.spec_from_file_location(
+    'inject_apps', root / 'scripts/inject-apps.py')
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+ipk = mod.plan('24.10.8', ['tomato'])
+check('rencana tomato ipk cabang 24 terpaku',
+      [i[1] for i in ipk] == [
+          'luci-app-tomato-tunnel_1.8.2_aarch64_generic.ipk',
+          'tomato-tunnel-xray_26.11.9_aarch64_generic.ipk']
+      and ipk[0][3].startswith('ef16746e'))
+check('first-boot core openclash ke clash_meta',
+      '/etc/openclash/core/clash_meta' in mod.INSTALL
+      and 'apk add --allow-untrusted /root/dzawrt-apps/*.apk' in mod.INSTALL
+      and 'opkg install /root/dzawrt-apps/*.ipk' in mod.INSTALL)
+check('uci-defaults adguard dnsmasq 53 ke 5353',
+      '127.0.0.1#5353' in mod.ADGUARD_DEFAULTS)
+
+# --- Notes mencerminkan pilihan terpilih ---
+pilihan = ('nikki=on,openclash=off,tomato=off,adguard=on,dzaparental=on,'
+           'jarviswrt=off,panel_dzawrt=on,modemdata=selalu')
+notes = run(['bash', str(root / 'scripts/make-notes.sh'), 'official',
+             '25.12.6', '25.12.6', '2048', 'wwand', pilihan]).stdout
+for kata in ['OpenWrt official 25.12.6', 'partisi rootfs 2048 MiB',
+             'Aplikasi terpilih: Nikki, AdGuard Home, dzaparental + LuCI, '
+             'Panel DzaWrt',
+             'Aplikasi tidak dipilih (tidak tertanam): OpenClash, '
+             'Tomato Tunnel + add-on xray, JarvisWrt',
+             'modemdata tertanam pada cabang 25 (dilewati di 23/24, tidak ada .ipk)', 'manajer_modem=wwand',
+             pilihan, '## Update / isi', '## Kelemahan / belum teruji',
+             'step by step', 'login root/root', 'WAJIB ganti',
+             'Dibuat oleh DzaWrt', 'Tailscale']:
+    check(f'notes pilihan berisi {kata[:44]}', kata in notes)
+notes2 = run(['bash', str(root / 'scripts/make-notes.sh'), 'immortal',
+              '25.12.2', '25.12.6', '512', 'modemmanager',
+              'nikki=off,openclash=on,tomato=on,adguard=off,'
+              'dzaparental=off,jarviswrt=on,panel_dzawrt=off,'
+              'modemdata=selalu']).stdout
+check('notes pilihan lain berubah sesuai isi',
+      'ImmortalWrt 25.12.2' in notes2 and 'rootfs 512 MiB' in notes2
+      and 'Aplikasi terpilih: OpenClash, Tomato Tunnel + add-on xray, '
+          'JarvisWrt' in notes2
+      and 'Manajer modem terpilih: ModemManager' in notes2)
+
+# --- README + deskripsi awal mencerminkan pilihan ---
+readme = (root / 'README.md').read_text()
+deskripsi = (root / 'DESKRIPSI-GITHUB.txt').read_text()
+for kata in ['sumber', 'manajer_modem', 'rootfs_mib', 'nikki', 'openclash',
+             'tomato', 'adguard', 'dzaparental', 'jarviswrt',
+             'panel_dzawrt', 'modemdata tertanam pada cabang 25', 'root/root',
+             'WAJIB ganti']:
+    check(f'README awal berisi {kata}', kata in readme)
+    check(f'DESKRIPSI berisi {kata}', kata in deskripsi)
+
+# --- Tanpa nama pribadi / merek asisten di berkas publik ---
+publik = ''
+for p in root.rglob('*'):
+    if (p.is_file() and '.work' not in p.parts and 'dist' not in p.parts
+            and 'tests' not in p.parts
+            and p.suffix in ('.md', '.txt', '.yml', '.sh', '.py', '')):
+        publik += p.read_text(errors='ignore')
+for kata in ['Farid', 'Muse']:
+    check(f'tanpa kata {kata}', kata not in publik)
+check('tanpa kata AI berdiri sendiri',
+      re.search(r'\bAI\b', publik) is None)
+
+ww = run(['bash', str(root / 'scripts/modem-packages.sh'), 'wwand']).stdout
+mm = run(['bash', str(root / 'scripts/modem-packages.sh'),
+          'modemmanager']).stdout
+check('wwand tanpa modemmanager', 'modemmanager' not in ww
+      and 'kmod-rmnet' in ww)
+check('modemmanager tanpa wwand deps', 'modemmanager' in mm
+      and 'kmod-rmnet' not in mm)
+check('wwand apk tertanam',
+      len(list((root / 'files/root/wwand-packages').glob('*.apk.b64'))) == 7)
+
+print(f'{sum(ok)}/{len(ok)} lulus')
+sys.exit(0 if all(ok) else 1)

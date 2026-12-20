@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Catatan release jujur NanoPi R5S, mencerminkan pilihan workflow persis.
+# Arg: sumber versi pkgver rootfs_mib manajer_modem pilihan
+# pilihan: nikki=on,openclash=off,tomato=off,adguard=off,dzaparental=off,
+#          jarviswrt=off,panel_dzawrt=on,modemdata=selalu
+set -euo pipefail
+SUMBER="$1"; VERSI="$2"; PKGVER="$3"; MIB="$4"; MODEM="${5:-wwand}"
+PILIHAN="${6:-nikki=off,openclash=off,tomato=off,adguard=off,dzaparental=off,jarviswrt=off,panel_dzawrt=on,modemdata=selalu}"
+if [ "$MODEM" = wwand ]; then MODEMNAMA="wwand (tertanam offline, cabang 25)"; else MODEMNAMA="ModemManager"; fi
+if [ "$SUMBER" = official ]; then NAMA="OpenWrt official"; else NAMA="ImmortalWrt"; fi
+nilai() { printf '%s' "$PILIHAN" | tr ',' '\n' | sed -n "s/^$1=//p" | head -1; }
+TERPILIH=""; TIDAK=""
+tambah() { # nama-tampil kunci
+  if [ "$(nilai "$2")" = on ]; then TERPILIH="${TERPILIH:+$TERPILIH, }$1";
+  else TIDAK="${TIDAK:+$TIDAK, }$1"; fi
+}
+tambah "Nikki" nikki
+tambah "OpenClash" openclash
+tambah "Tomato Tunnel + add-on xray" tomato
+tambah "AdGuard Home" adguard
+tambah "dzaparental + LuCI" dzaparental
+tambah "JarvisWrt (saklar Remote bawaan OFF)" jarviswrt
+tambah "Panel DzaWrt" panel_dzawrt
+[ -n "$TERPILIH" ] || TERPILIH="(tidak ada aplikasi pilihan)"
+[ -n "$TIDAK" ] || TIDAK="(tidak ada)"
+cat <<EOF
+# NanoPi R5S Terbaru — $NAMA $VERSI
+
+Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
+
+## Hasil build (isi terpilih)
+- Image sysupgrade NanoPi R5S (RK3568, target rockchip/armv8, profil friendlyarm_nanopi-r5s) dari ImageBuilder $NAMA $VERSI, partisi rootfs $MIB MiB.
+- Sumber/versi terpilih: $SUMBER-$VERSI (package DzaWrt format $PKGVER). Partisi rootfs terpilih: $MIB MiB.
+- Aplikasi terpilih: $TERPILIH. modemdata tertanam pada cabang 25 (dilewati di 23/24, tidak ada .ipk) (menu data modem LuCI), terpasang offline saat boot pertama.
+- Aplikasi tidak dipilih (tidak tertanam): $TIDAK.
+- Pilihan mentah workflow: \`$PILIHAN\`, manajer_modem=$MODEM.
+- Manajer modem terpilih: $MODEMNAMA saja, tidak dua-duanya. Package modem dasar USB QMI/MBIM/NCM/RNDIS/serial tertanam.
+- Aplikasi/package terpilih tertanam di /root/dzawrt-apps dan /root/dzawrt-packages, terpasang sendiri offline saat boot pertama (unduhan upstream terpaku SHA256; package DzaWrt dari Builder Package bila release tersedia saat build). AdGuard Home bila terpilih adalah package ImageBuilder adguardhome + luci-app-adguardhome.
+- Login LuCI pertama: http://192.168.1.1 — user \`root\`, password \`root\`. WAJIB ganti password root segera setelah login pertama.
+
+## Update / isi
+- Pilihan workflow sama builder STB: sumber/versi, manajer modem (bawaan wwand), ukuran rootfs, dan centang nikki/openclash/tomato/adguard/dzaparental/jarviswrt (bawaan mati) + panel_dzawrt (bawaan hidup); modemdata selalu pada cabang 25, dilewati di 23/24.
+- Sumber bisa dipilih saat Run workflow: OpenWrt official (25.12.6 / 24.10.8) atau ImmortalWrt (25.12.2 / 24.10.7 / 23.05.7). Jangan campur upgrade antar sumber dengan simpan pengaturan; pindah sumber = pasang bersih.
+- Nikki/OpenClash/Tomato tersedia 23/24/25 (.ipk upstream cabang 23/24, .apk cabang 25; Nikki 23.05 v1.25.0, 24.10/25 v1.27.0). modemdata dan wwand hanya cabang 25; di 23/24 modemdata dilewati dan manajer modem ModemManager.
+- Hostname Dza-Wrt, zona Asia/Jakarta, tema Material bila tersedia.
+
+## Syarat dan langkah pasang (step by step)
+1. Syarat: NanoPi R5S asli, microSD bagus, kabel LAN, catu daya stabil. Backup pengaturan lama dulu.
+2. Verifikasi SHA256 image terhadap SHA256SUMS.txt.
+3. Tulis image .img.gz ke microSD (balenaEtcher/Rufus), pasang microSD, nyalakan, uji boot dari microSD dulu.
+4. Sambung kabel ke port LAN, buka http://192.168.1.1, login root/root, langsung ganti password (WAJIB ganti).
+5. Cek port WAN/LAN sesuai label, internet, dan menu aplikasi terpilih di atas. Log pasang: /root/dzawrt-apps/install.log dan /root/dzawrt-packages/install.log.
+6. JarvisWrt bila terpilih: lokal tanpa Tailscale; akses jauh wajib Tailscale di R5S dan HP/PC akun yang sama, jangan buka port publik. Saklar Remote bawaan OFF.
+7. AdGuard Home bila terpilih: selesaikan wizard-nya, DNS port 5353 dan web UI port 3000 (dnsmasq tetap port 53 meneruskan ke AdGuard).
+8. eMMC hanya sesudah microSD terbukti stabil; gagal boot cabut microSD untuk kembali.
+
+## Kelemahan / belum teruji
+- Belum terbukti boot di hardware R5S asli; build hijau bukan bukti boot.
+- Package ImmortalWrt memakai format cabang yang sama dari Builder Package ($PKGVER), bukan build khusus ImmortalWrt; dependensi bisa beda.
+- wwand hanya cabang 25 (.apk); cabang 23/24 pakai ModemManager. Modem belum teruji di hardware R5S asli.
+- Nikki dan OpenClash jangan diaktifkan bersamaan (sama-sama transparent proxy, rebut DNS/TUN/route); aktifkan satu saja. Tomato autostart bawaan mati.
+- WiFi internal tidak ada di R5S; perlu AP terpisah atau dongle yang didukung.
+- Rootfs besar perlu perluasan partisi sesudah pasang eMMC bila mau memakai seluruh eMMC.
+- Password bawaan root/root hanya login pertama; WAJIB ganti segera.
+EOF
