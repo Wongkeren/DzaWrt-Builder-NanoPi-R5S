@@ -1,0 +1,71 @@
+name: Builder NanoPi R5S
+on:
+  workflow_dispatch:
+    inputs:
+      sumber:
+        description: Sumber dan versi
+        type: choice
+        default: official-25.12.6
+        options: [official-24.10.8, official-25.12.6, immortal-24.10.7, immortal-25.12.2, immortal-23.05.7]
+      manajer_modem:
+        description: Manajer modem (pilih satu; wwand hanya cabang 25)
+        type: choice
+        default: wwand
+        options: [wwand, modemmanager]
+      rootfs_mib:
+        description: Partisi rootfs MiB
+        type: choice
+        default: '1024'
+        options: ['512', '1024', '2048', '4096']
+      nikki:
+        description: Nikki (23/24/25)
+        type: boolean
+        default: false
+      openclash:
+        description: OpenClash (23/24/25)
+        type: boolean
+        default: false
+      tomato:
+        description: Tomato Tunnel + add-on xray
+        type: boolean
+        default: false
+      adguard:
+        description: AdGuard Home
+        type: boolean
+        default: false
+      dzaparental:
+        description: dzaparental parental control
+        type: boolean
+        default: false
+      jarviswrt:
+        description: JarvisWrt (saklar Remote bawaan OFF)
+        type: boolean
+        default: false
+      panel_dzawrt:
+        description: Panel DzaWrt
+        type: boolean
+        default: true
+permissions:
+  contents: write
+  actions: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rakit image NanoPi R5S
+        env:
+          NIKKI: '${{ inputs.nikki }}'
+          OPENCLASH: '${{ inputs.openclash }}'
+          TOMATO: '${{ inputs.tomato }}'
+          ADGUARD: '${{ inputs.adguard }}'
+          DZAPARENTAL: '${{ inputs.dzaparental }}'
+          JARVISWRT: '${{ inputs.jarviswrt }}'
+          PANEL_DZAWRT: '${{ inputs.panel_dzawrt }}'
+        run: bash scripts/build-r5s.sh '${{ inputs.sumber }}' '${{ inputs.rootfs_mib }}' '${{ inputs.manajer_modem }}'
+      - uses: actions/upload-artifact@v4
+        with: {name: nanopi-r5s-latest, path: dist/*, retention-days: 7}
+      - name: Release terbaru saja
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: bash scripts/publish-latest.sh latest-nanopi-r5s 'NanoPi R5S Terbaru' dist/notes.md nanopi-r5s- dist/*.img.gz dist/SHA256SUMS.txt
