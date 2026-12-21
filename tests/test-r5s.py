@@ -66,6 +66,10 @@ check('workflow panel_dzawrt boolean bawaan true',
                 wf, re.S) is not None)
 check('workflow env PANEL_DZAWRT diteruskan',
       "PANEL_DZAWRT: '${{ inputs.panel_dzawrt }}'" in wf)
+check('release terpisah per sumber+versi',
+      "latest-nanopi-r5s-${{ inputs.sumber }}" in wf
+      and 'latest-nanopi-r5s ' not in wf
+      and "name: 'nanopi-r5s-${{ inputs.sumber }}'" in wf)
 try:
     import yaml
     doc = yaml.safe_load(wf)
