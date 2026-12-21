@@ -34,7 +34,7 @@ Builder firmware NanoPi R5S cabang 24 dan 25 saja, dengan pilihan workflow yang 
 - ImageBuilder resmi target `rockchip/armv8`, profil `friendlyarm_nanopi-r5s` (RK3568, 1x GbE + 2x 2.5GbE).
 - Package modem dasar tertanam: USB modeswitch, QMI/MBIM/NCM/RNDIS, serial/ACM, uqmi/umbim, plus modemdata selalu pada cabang 25, dilewati di 24.
 - Catatan release hasil build mencerminkan pilihan persis: sumber/versi, partisi rootfs, aplikasi terpilih dan tidak terpilih, manajer modem, modemdata, update, kelemahan/belum teruji, syarat + langkah step by step, dan login root/root wajib ganti.
-- Hasil `.img.gz` ext4 + squashfs dan `SHA256SUMS.txt` di Release `latest-nanopi-r5s`; release lama terganti terbaru.
+- Hasil `.img.gz` ext4 + squashfs dan `SHA256SUMS.txt` di Release terpisah per sumber+versi (`latest-nanopi-r5s-official-25.12.6`, `latest-nanopi-r5s-official-24.10.8`, `latest-nanopi-r5s-immortal-25.12.2`, `latest-nanopi-r5s-immortal-24.10.7`); build Official tidak menghapus ImmortalWrt dan versi lain tidak dihapus, hanya sumber+versi yang sama yang terganti terbaru.
 
 ## Cara kerja
 1. Pilihan workflow divalidasi dulu (sumber cabang 24/25; Nikki/OpenClash 24 .ipk / 25 .apk; modemdata/wwand hanya cabang 25); kombinasi tidak didukung gagal jelas sebelum unduh.
@@ -45,7 +45,7 @@ Builder firmware NanoPi R5S cabang 24 dan 25 saja, dengan pilihan workflow yang 
 ## Cara pakai
 1. Jalankan Builder Package dulu sampai Release per versi terbit (untuk dzaparental/panel/JarvisWrt).
 2. Di repo ini: Actions → Builder NanoPi R5S → Run workflow → pilih sumber/versi, manajer modem, ukuran rootfs, dan centang aplikasi → Run workflow.
-3. Download image dari Release, verifikasi SHA256 terhadap `SHA256SUMS.txt`.
+3. Download image dari Release sumber+versi yang dipilih (Official/ImmortalWrt tersimpan berdampingan, tidak saling menghapus), verifikasi SHA256 terhadap `SHA256SUMS.txt`.
 4. Tulis ke microSD, uji boot dari microSD dulu, sambung kabel LAN, buka http://192.168.1.1, login root/root, langsung ganti password.
 5. Cek menu aplikasi terpilih; log pasang first-boot di `/root/dzawrt-apps/install.log` dan `/root/dzawrt-packages/install.log`.
 6. JarvisWrt bila terpilih: lokal tanpa Tailscale; jauh wajib Tailscale di R5S dan HP/PC akun sama, jangan buka port publik.
