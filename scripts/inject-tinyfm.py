@@ -1,17 +1,7 @@
 #!/usr/bin/env python3
-"""Tanam Tiny File Manager (luci-app-tinyfilemanager) ke overlay NanoPi R5S.
-
-Builder GitHub sebelumnya tidak menanam TinyFM sama sekali (hanya
-packaging Space lama yang menanamnya), jadi menu NAS > Tiny File
-Manager hilang di image GitHub (terbukti Flippy 2026-12-21).
-Dependensi php8 + modulnya sudah ikut packages.txt rootfs ASU.
-Berkas aplikasi ada di openwrt/hg680p/tinyfilemanager/ (root/ ->
-rootfs, htdocs/ -> www/); index.tgz dan favicon disimpan .b64.
-Sesudah penanaman rootfs dibuka lagi sebagai gerbang sandbox:
-menu LuCI, init.d, config, dan www/tinyfilemanager/index.php
-wajib ada, symlink rootfs -> / dan rc.d S99 wajib benar.
-Login bawaan TinyFM admin/admin dan user/12345 (user read-only),
-wajib diganti sesudah login pertama.
+"""Tanam Tiny File Manager ke overlay NanoPi R5S, lalu gerbang sandbox.
+Sumber openwrt/nanopi-r5s/tinyfilemanager/ (.b64 untuk index.tgz/favicon).
+Login bawaan admin/admin dan user/12345 wajib diganti.
 """
 import base64, io, pathlib, re, sys, tarfile
 
@@ -27,10 +17,7 @@ REQUIRED = (
 )
 PHP_INI = (('memory_limit', '16M'), ('post_max_size', '5G'),
            ('upload_max_filesize', '2G'), ('max_file_uploads', '200'))
-# Berkas yang wajib executable di rootfs. Mode TIDAK boleh bergantung
-# mode berkas sumber: push snapshot GitHub tidak membawa file mode,
-# checkout Actions memberi 644 untuk semua berkas (terbukti build
-# NanoPi 2026-12-21: Gerbang TinyFM gagal init.d tidak executable).
+# Mode executable dipaksa: checkout GitHub memberi 644 semua.
 EXECUTABLE = (
     'etc/init.d/tinyfilemanager',
     'etc/uci-defaults/99_luci-app-tinyfilemanager',

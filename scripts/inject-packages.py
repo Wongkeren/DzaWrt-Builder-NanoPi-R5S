@@ -1,21 +1,7 @@
 #!/usr/bin/env python3
-"""Tanam package DzaWrt terpilih ke overlay ImageBuilder NanoPi R5S.
-
-Pilihan sama builder STB: panel_dzawrt (package dzawrt), jarviswrt,
-optimasi_starlink (optimasi-starlink + luci-app-optimasi-starlink).
-Mengambil release Builder
-Package per versi format yang cocok (.ipk 24, .apk 25), verifikasi
-SHA256, taruh di overlay /root/dzawrt-packages/ + skrip first-boot
-pemasangnya. Semua pilihan mati: tidak unduh apa pun.
-Bila release belum ada: peringatan jelas, build lanjut tanpa package.
-DZAWRT_PACKAGES=wajib menggagalkan, =off mematikan.
-
-Pemakaian:
-  inject-packages.py [--dry-run] <pkgver> <overlay> [panel_dzawrt,jarviswrt,optimasi_starlink]
-Pilihan juga bisa dari env JARVISWRT/PANEL_DZAWRT/OPTIMASI_STARLINK
-(true/false/on/off/1/0; panel_dzawrt bawaan true). Argumen daftar
-mengalahkan env; daftar kosong eksplisit ditulis '-'.
---dry-run: cetak rencana saja, tanpa jaringan, tanpa menulis berkas.
+"""Tanam package DzaWrt terpilih ke overlay NanoPi R5S (.ipk 24, .apk 25).
+Pemakaian: inject-packages.py [--dry-run] <pkgver> <overlay> [daftar|-]
+Release belum ada: peringatan, build lanjut (DZAWRT_PACKAGES=wajib menggagalkan, =off mati).
 """
 import hashlib, json, os, pathlib, re, sys
 import urllib.error, urllib.request
@@ -23,7 +9,6 @@ import urllib.error, urllib.request
 UA = {'User-Agent': 'DzaWrt-Builder/1.0', 'Accept': 'application/vnd.github+json'}
 REPO = os.environ.get('DZAWRT_PACKAGE_REPO', 'Wongkeren/DzaWrt-Builder-Package-OpenWrt')
 API = os.environ.get('DZAWRT_PACKAGE_API', 'https://api.github.com')
-# Pilihan workflow -> package di release Builder Package.
 CHOICES = {
     'panel_dzawrt': ('dzawrt',),
     'jarviswrt': ('jarviswrt',),
@@ -31,15 +16,8 @@ CHOICES = {
 }
 DEFAULTS = {'panel_dzawrt': 'true', 'jarviswrt': 'false', 'optimasi_starlink': 'false'}
 INSTALL = '''#!/bin/sh
-# Pasang package DzaWrt tertanam (offline, dependensi sudah di rootfs).
-# Satu-satu per berkas: satu package gagal tidak menggagalkan yang lain.
-# Sesudah pasang: cache LuCI dibersihkan dan rpcd/uhttpd di-restart agar
-# objek ubus package LuCI terdaftar; tanpa itu LuCI tampil
-# RPCError "Object not found" (terbukti Flippy 2026-12-21: postinst
-# rpcd restart berjalan saat rpcd belum hidup di boot pertama).
-# Gagal pasang/verifikasi -> exit 1, berkas uci-defaults ini TIDAK
-# dihapus sistem dan dicoba lagi boot berikutnya (dulu selalu exit 0,
-# kegagalan hilang diam-diam dan tidak pernah dicoba ulang).
+# Pasang satu-satu offline; rpcd/uhttpd di-restart agar objek ubus terdaftar (tanpa itu RPCError).
+# Gagal -> exit 1 agar uci-defaults dicoba lagi boot berikutnya.
 LOG=/root/dzawrt-packages/install.log
 mkdir -p /root/dzawrt-packages
 rc=0
@@ -58,7 +36,6 @@ for f in /root/dzawrt-packages/*.apk /root/dzawrt-packages/*.ipk; do
   [ "$st" = 0 ] || rc=1
 done
 [ "$found" = 1 ] || { echo "tidak ada package tertanam"; rc=1; }
-# Verifikasi hasil pasang sesuai berkas yang tertanam.
 for f in /root/dzawrt-packages/dzawrt-*; do
   [ -f "$f" ] || continue
   [ -x /usr/bin/dzawrt ] || { echo "VERIFIKASI GAGAL: panel dzawrt"; rc=1; }
@@ -170,8 +147,7 @@ def main(argv):
         print(f'{n} package DzaWrt tertanam di overlay')
         return 0
     except urllib.error.HTTPError as e:
-        # 404 = release latest-package-<versi> belum terbit (Builder
-        # Package belum hijau untuk versi ini), bukan package rusak.
+        # 404 = release belum terbit, bukan package rusak.
         sebab = (f'release latest-package-{version} belum terbit '
                  f'(HTTP 404) — jalankan Builder Package dulu sampai '
                  f'hijau, baru builder ini' if e.code == 404 else str(e))

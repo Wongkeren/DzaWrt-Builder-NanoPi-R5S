@@ -1,22 +1,7 @@
 #!/usr/bin/env python3
-"""Tanam aplikasi pilihan ke overlay ImageBuilder NanoPi R5S.
-
-Pilihan sama builder STB: nikki, openclash, tomato, adguard
-(jarviswrt/panel_dzawrt/optimasi_starlink di inject-packages.py).
-modemdata tertanam profil umum (profil starlink: --tanpa-modemdata) dari files/root/dzawrt-apps-vendor/.
-Unduhan upstream terpaku SHA256; hasil di overlay /root/dzawrt-apps/
-+ uci-defaults pemasang offline saat boot pertama. AdGuard tidak
-diunduh di sini: package ImageBuilder adguardhome +
-luci-app-adguardhome, di sini hanya uci-defaults topologi amannya.
-Nikki/OpenClash/Tomato tersedia 24/25 (.ipk upstream terpaku
-SHA256 cabang 24, .apk cabang 25; Nikki v1.27.0).
-modemdata hanya .apk cabang 25, dilewati di 24.
-
-Pemakaian:
-  inject-apps.py [--dry-run] <pkgver> <overlay> [nikki,openclash,...]
-Pilihan juga bisa dari env NIKKI/OPENCLASH/TOMATO/ADGUARD
-(true/false/on/off/1/0). Argumen daftar mengalahkan env.
---dry-run: cetak rencana saja, tanpa jaringan, tanpa menulis berkas.
+"""Tanam aplikasi pilihan ke overlay NanoPi R5S; unduhan terpaku SHA256.
+Pemakaian: inject-apps.py [--dry-run] [--tanpa-modemdata] <pkgver> <overlay> [daftar]
+AdGuard via package ImageBuilder, di sini hanya uci-defaults-nya; modemdata .apk 25 saja.
 """
 import base64, hashlib, io, os, pathlib, shutil, sys, tarfile
 import urllib.request
@@ -24,7 +9,6 @@ import urllib.request
 UA = {'User-Agent': 'DzaWrt-Builder/1.0'}
 APPS = ('nikki', 'openclash', 'tomato', 'adguard')
 NIKKI_FEED = 'https://nikkinikki.pages.dev/openwrt-25.12/aarch64_generic/nikki/'
-# (nama berkas, URL, sha256 terpaku)
 NIKKI = [
     ('luci-app-nikki-1.27.0-r1.apk', NIKKI_FEED + 'luci-app-nikki-1.27.0-r1.apk',
      'bc4290bdb532b5020f81e6d16f1ebd07d2e55b81ee00d24829d156a0b8cf7379'),
@@ -43,8 +27,7 @@ OPENCLASH = [
      'c905e5b269be631c0b0335ea23e26693d168f01ffc6bedcd818f6e7fa86fcf94'),
 ]
 
-# Nikki .ipk upstream cabang 24: tar release resmi, SHA256 tar dan
-# tiap .ipk di dalamnya terpaku. 24.10 = v1.27.0.
+# Nikki .ipk 24: SHA256 tar + tiap .ipk terpaku.
 NIKKI_TAR = {
     '24': ('nikki_aarch64_generic-openwrt-24.10.tar.gz',
            'https://github.com/nikkinikki-org/OpenWrt-nikki/releases/download/v1.27.0/nikki_aarch64_generic-openwrt-24.10.tar.gz',
@@ -86,8 +69,7 @@ MODEMDATA = [
 VENDOR = pathlib.Path(__file__).resolve().parents[1] / 'files/root/dzawrt-apps-vendor'
 
 INSTALL = '''#!/bin/sh
-# Pasang aplikasi tertanam offline saat boot pertama (dependensi
-# resmi sudah di image via ImageBuilder). Gagal tidak menggagalkan boot.
+# Pasang aplikasi tertanam offline; gagal tidak menggagalkan boot.
 LOG=/root/dzawrt-apps/install.log
 mkdir -p /root/dzawrt-apps
 {
@@ -100,7 +82,6 @@ if ls /root/dzawrt-apps/*.ipk >/dev/null 2>&1 && command -v opkg >/dev/null 2>&1
   timeout 600 opkg install /root/dzawrt-apps/*.ipk </dev/null
   echo "opkg rc=$?"
 fi
-# Core OpenClash dari gz tertanam (bila OpenClash dipilih).
 if [ -f /root/dzawrt-apps/mihomo-linux-arm64-v1.19.35.gz ]; then
   mkdir -p /etc/openclash/core
   gunzip -c /root/dzawrt-apps/mihomo-linux-arm64-v1.19.35.gz > /etc/openclash/core/clash_meta.tmp \\
@@ -118,9 +99,7 @@ exit 0
 '''
 
 ADGUARD_DEFAULTS = '''#!/bin/sh
-# AdGuard Home: dnsmasq tetap port 53, AdGuard di 127.0.0.1:5353
-# sebagai upstream dnsmasq; work_dir persisten di /etc/adguardhome.
-# Wizard AdGuard tetap perlu diatur: DNS port 5353, web UI 3000.
+# AdGuard 127.0.0.1:5353 upstream dnsmasq (53); wizard: DNS 5353, web 3000.
 mkdir -p /etc/adguardhome/work
 uci set adguardhome.config.work_dir='/etc/adguardhome/work' 2>/dev/null
 uci commit adguardhome 2>/dev/null
@@ -231,8 +210,7 @@ def main(argv):
             (dest / name).write_bytes(data)
             print(f'Aplikasi tertanam: {name} sha256={digest}')
     for name, sha in modemdata:
-        # Di repo vendor berupa teks base64 (*.apk.b64) agar snapshot
-        # hanya UTF-8; decode + verifikasi SHA256 saat tanam.
+        # Vendor .b64 di repo; decode + verifikasi SHA256.
         src = VENDOR / (name + '.b64')
         if not src.is_file():
             raise SystemExit(f'GAGAL: vendor modemdata tidak ada: {src}')
@@ -243,7 +221,6 @@ def main(argv):
                              f'({digest} != {sha}); build berhenti.')
         (dest / name).write_bytes(data)
         print(f'modemdata tertanam: {name} sha256={digest}')
-    # Salinan vendor di overlay tidak perlu ikut ke image dua kali.
     shutil.rmtree(overlay / 'root/dzawrt-apps-vendor', ignore_errors=True)
     defaults = overlay / 'etc/uci-defaults'
     defaults.mkdir(parents=True, exist_ok=True)

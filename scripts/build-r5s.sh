@@ -1,13 +1,7 @@
 #!/usr/bin/env bash
-# Builder NanoPi R5S DzaWrt: ImageBuilder resmi OpenWrt / ImmortalWrt.
-# Pemakaian: bash scripts/build-r5s.sh [--dry-run] <sumber-versi> [ukuran-rootfs-MiB] [wwand|modemmanager] [pilihan=nilai ...]
-#   official-25.12.6 | official-24.10.8
-#   immortal-25.12.2 | immortal-24.10.7
-# Pilihan aplikasi sama builder STB (env atau argumen kunci=nilai):
-#   NIKKI OPENCLASH TOMATO ADGUARD JARVISWRT OPTIMASI_STARLINK (bawaan false)
-#   PANEL_DZAWRT (bawaan true); modemdata tertanam pada cabang 25 (dilewati di 24, tidak ada .ipk).
-# Nilai: true/false/on/off/1/0. --dry-run: cetak rencana pilihan +
-# package ImageBuilder, tanpa jaringan, tanpa build.
+# Builder NanoPi R5S DzaWrt (ImageBuilder OpenWrt/ImmortalWrt).
+# Pemakaian: bash scripts/build-r5s.sh [--dry-run] <sumber-versi> [rootfs-MiB] [wwand|modemmanager] [pilihan=nilai ...]
+# Pilihan: NIKKI OPENCLASH TOMATO ADGUARD JARVISWRT OPTIMASI_STARLINK (false), PANEL_DZAWRT (true).
 set -euo pipefail
 umask 022
 cd "$(dirname "$0")/.."
@@ -53,8 +47,7 @@ if [ "$PROFIL" = starlink ]; then
   # Khusus Starlink ringan: isi tetap, modem tidak semua masuk.
   NIKKI=off; OPENCLASH=off; TOMATO=off
   ADGUARD=on; JARVISWRT=on; PANEL_DZAWRT=on; OPTIMASI_STARLINK=on
-  # Pilihan manajer modem diabaikan total (skip): nilai apa pun, termasuk
-  # wwand di cabang 24, tidak dipakai dan tidak menggagalkan build.
+  # Manajer modem diabaikan total (skip), tidak menggagalkan build.
   MODEM=tanpa-modem
 else
   case "$MODEM" in wwand|modemmanager) ;; *) echo "Manajer modem tidak dikenal: $MODEM"; exit 1;; esac
@@ -84,7 +77,6 @@ daftar() { # pasangan nama=nilai... -> nama yang on, koma; '-' bila kosong
 }
 APPS="$(daftar "nikki=$NIKKI" "openclash=$OPENCLASH" "tomato=$TOMATO" "adguard=$ADGUARD")"
 PKGS="$(daftar "panel_dzawrt=$PANEL_DZAWRT" "jarviswrt=$JARVISWRT" "optimasi_starlink=$OPTIMASI_STARLINK")"
-# Dependensi ImageBuilder per aplikasi, sama daftar builder STB.
 DEPS=""; [ "$PROFIL" = umum ] && DEPS="sms-tool" # modemdata profil umum
 [ "$NIKKI" = on ] && DEPS="$DEPS ip-full kmod-dummy kmod-inet-diag kmod-nft-socket kmod-nft-tproxy kmod-tun yq"
 [ "$OPENCLASH" = on ] && DEPS="$DEPS bash ip-full kmod-tun kmod-nft-tproxy kmod-inet-diag luci-compat ruby ruby-yaml unzip"
@@ -92,7 +84,6 @@ DEPS=""; [ "$PROFIL" = umum ] && DEPS="sms-tool" # modemdata profil umum
 [ "$ADGUARD" = on ] && DEPS="$DEPS adguardhome luci-app-adguardhome"
 [ "$OPTIMASI_STARLINK" = on ] && DEPS="$DEPS sqm-scripts kmod-sched-cake"
 [ "$JARVISWRT" = on ] && DEPS="$DEPS tailscale"
-# panel_dzawrt: coreutils-base64 coreutils-timeout; jarviswrt: jsonfilter ip-full (sudah dasar).
 MODEMPKG=""; [ "$PROFIL" = umum ] && MODEMPKG="$(bash scripts/modem-packages.sh "$MODEM")"
 RAW="$MODEMPKG luci luci-theme-material php8 php8-cgi php8-fastcgi php8-fpm php8-mod-session php8-mod-ctype php8-mod-fileinfo php8-mod-zip php8-mod-iconv php8-mod-mbstring kmod-rtl8xxxu rtl8188fu-firmware wpad-mbedtls iw wifi-scripts wireless-regdb dnsmasq-full -dnsmasq https-dns-proxy nftables iptables-nft ip-full -ip-tiny -ip-bridge ca-bundle curl jsonfilter flock coreutils-base64 coreutils-timeout conntrack $DEPS"
 PACKAGES=""; declare -A SUDAH=()
@@ -120,7 +111,6 @@ curl -fL --retry 5 -A 'DzaWrt-Builder/1.0' "$URL/$IB" -o "$WORK/$IB"
 tar --no-same-owner --zstd -xf "$WORK/$IB" -C "$WORK"
 IBDIR="$(find "$WORK" -maxdepth 1 -type d -name '*imagebuilder*' | head -1)"
 [ -n "$IBDIR" ] || { echo "Folder ImageBuilder tidak ditemukan"; exit 1; }
-# Overlay: uci-defaults DzaWrt + aplikasi/package terpilih tertanam.
 OVERLAY="$WORK/files"; cp -r files "$OVERLAY"; chmod +x "$OVERLAY/etc/uci-defaults/"*
 python3 scripts/inject-packages.py "$PKGVER" "$OVERLAY" "$PKGS"
 python3 scripts/inject-apps.py $([ "$PROFIL" = starlink ] && echo --tanpa-modemdata) "$PKGVER" "$OVERLAY" "$APPS"
@@ -138,9 +128,7 @@ make -C "$IBDIR" image PROFILE=friendlyarm_nanopi-r5s \
 rm -rf dist; mkdir -p dist
 find "$IBDIR/bin" -name '*friendlyarm_nanopi-r5s*sysupgrade.img.gz' -exec cp -v {} dist/ \;
 [ "$(find dist -name '*.img.gz' | wc -l)" -gt 0 ] || { echo "Image tidak terbentuk"; exit 1; }
-# Nama file download dibedakan per sumber+versi agar Official dan
-# ImmortalWrt tidak sama namanya sesudah diunduh; jenis filesystem
-# (ext4/squashfs) dari nama asli dipertahankan.
+# Nama dibedakan per sumber+versi; jenis filesystem dipertahankan.
 for f in dist/*.img.gz; do
   base="$(basename "$f")"; jenis=""
   case "$base" in *ext4*) jenis="-ext4";; *squashfs*) jenis="-squashfs";; esac
