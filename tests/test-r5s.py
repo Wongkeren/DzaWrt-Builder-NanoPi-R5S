@@ -19,7 +19,7 @@ def check(name, cond):
 def run(cmd, env=None):
     e = {k: v for k, v in os.environ.items()
          if k not in ('NIKKI', 'OPENCLASH', 'TOMATO', 'ADGUARD',
-                      'JARVISWRT', 'PANEL_DZAWRT', 'OPTIMASI_STARLINK', 'CONTROL_MANAGER',
+                      'JARVISWRT', 'PANEL_DZAWRT', 'OPTIMASI_STARLINK',
                       'DZAWRT_PACKAGES')}
     e.update(env or {})
     return subprocess.run(cmd, capture_output=True, text=True, env=e)
@@ -56,7 +56,7 @@ for kata in ['sumber:', 'rootfs_mib:', 'manajer_modem:', 'workflow_dispatch',
 check('workflow manajer_modem bawaan wwand',
       re.search(r'manajer_modem:.*?default: wwand', wf, re.S) is not None)
 for app in ['nikki', 'openclash', 'tomato', 'adguard', 'jarviswrt',
-            'optimasi_starlink', 'control_manager']:
+            'optimasi_starlink']:
     check(f'workflow {app} boolean bawaan false',
           re.search(rf'\n      {app}:\n.*?type: boolean\n.*?default: false',
                     wf, re.S) is not None)
@@ -78,8 +78,7 @@ try:
           inputs['manajer_modem']['default'] == 'wwand'
           and inputs['panel_dzawrt']['default'] is True
           and inputs['nikki']['default'] is False
-          and inputs['optimasi_starlink']['default'] is False
-          and inputs['control_manager']['default'] is False)
+          and inputs['optimasi_starlink']['default'] is False)
 except ImportError:
     print('LEWAT parse YAML (pyyaml tidak ada)')
 
@@ -106,8 +105,7 @@ r = run(build + ['official-25.12.6', '1024', 'wwand'])
 check('dry-run bawaan 25 wwand lulus', r.returncode == 0)
 check('dry-run bawaan modemdata selalu + panel saja',
       'modemdata=selalu' in r.stdout and 'panel_dzawrt=on' in r.stdout
-      and 'nikki=off' in r.stdout and 'control_manager=off' in r.stdout
-      and 'control-manager' not in r.stdout and 'dzawrt' in r.stdout)
+      and 'nikki=off' in r.stdout and 'dzawrt' in r.stdout)
 check('dry-run bawaan deps modemdata, tanpa deps aplikasi mati',
       'sms-tool' in r.stdout and 'adguardhome' not in r.stdout
       and 'ruby-yaml' not in r.stdout and 'yq' not in r.stdout.split())
@@ -116,7 +114,7 @@ check('dry-run tanpa jaringan dinyatakan', 'tanpa jaringan' in r.stdout)
 r = run(build + ['official-25.12.6', '2048', 'modemmanager',
                  'nikki=true', 'openclash=true', 'tomato=true',
                  'adguard=true', 'jarviswrt=true',
-                 'optimasi_starlink=true', 'control_manager=true',
+                 'optimasi_starlink=true',
                  'panel_dzawrt=true'])
 check('dry-run semua aplikasi on lulus', r.returncode == 0)
 for kata in ['luci-app-nikki-1.27.0-r1.apk',
@@ -127,8 +125,8 @@ for kata in ['luci-app-nikki-1.27.0-r1.apk',
              'luci-app-tomato-tunnel_1.8.2_aarch64_generic.apk',
              'tomato-tunnel-xray_26.11.9_aarch64_generic.apk',
              'adguardhome', 'luci-app-adguardhome',
-             'dzawrt,jarviswrt,optimasi_starlink,control_manager',
-             'control-manager,luci-app-control-manager',
+             'dzawrt,jarviswrt,optimasi_starlink',
+             'optimasi-starlink,luci-app-optimasi-starlink',
              'modemdata-20261017-r1.apk']:
     check(f'dry-run semua on berisi {kata[:44]}', kata in r.stdout)
 pkgs_line = next((l for l in r.stdout.splitlines()
@@ -163,12 +161,12 @@ check('dry-run semua mati modemdata tetap direncanakan',
 
 r = run(build + ['immortal-25.12.2', '512', 'wwand'],
         env={'NIKKI': 'true', 'ADGUARD': 'on', 'PANEL_DZAWRT': 'false',
-        'CONTROL_MANAGER': 'true'})
+        'OPTIMASI_STARLINK': 'true'})
 check('dry-run pilihan dari env dihormati',
       r.returncode == 0 and 'nikki=on' in r.stdout
       and 'adguard=on' in r.stdout and 'panel_dzawrt=off' in r.stdout
-      and 'control_manager=on' in r.stdout
-      and 'control-manager,luci-app-control-manager' in r.stdout
+      and 'optimasi_starlink=on' in r.stdout
+      and 'optimasi-starlink,luci-app-optimasi-starlink' in r.stdout
       and 'luci-app-nikki' in r.stdout)
 
 # --- Cabang 24: Nikki/OpenClash .ipk ikut, wwand gagal ---
@@ -203,22 +201,22 @@ check('inject-packages filter jarviswrt saja',
       and 'jarviswrt' in r.stdout.split('->')[1].split(', format')[0]
       and 'dzawrt' not in r.stdout.split('->')[1].split(', format')[0])
 r = run([sys.executable, str(root / 'scripts/inject-packages.py'),
-         '--dry-run', '25.12.6', '/tmp/overlay-uji', 'control_manager'])
-check('inject-packages filter control_manager saja',
+         '--dry-run', '25.12.6', '/tmp/overlay-uji', 'optimasi_starlink'])
+check('inject-packages filter optimasi_starlink saja',
       r.returncode == 0
-      and 'control-manager,luci-app-control-manager'
+      and 'optimasi-starlink,luci-app-optimasi-starlink'
           in r.stdout.split('->')[1].split(', format')[0]
       and 'dzawrt' not in r.stdout.split('->')[1].split(', format')[0])
 _spec = importlib.util.spec_from_file_location(
     'inject_packages', root / 'scripts/inject-packages.py')
 _pkg = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_pkg)
-check('first-boot verifikasi backend control-manager',
-      '[ -x /usr/bin/controlmanager ]' in _pkg.INSTALL
-      and 'VERIFIKASI GAGAL: control-manager' in _pkg.INSTALL
-      and _pkg.CHOICES['control_manager']
-          == ('control-manager', 'luci-app-control-manager')
-      and _pkg.DEFAULTS['control_manager'] == 'false')
+check('first-boot verifikasi backend panel+jarviswrt',
+      '[ -x /usr/bin/dzawrt ]' in _pkg.INSTALL
+      and 'VERIFIKASI GAGAL: panel dzawrt' in _pkg.INSTALL
+      and _pkg.CHOICES['optimasi_starlink']
+          == ('optimasi-starlink', 'luci-app-optimasi-starlink')
+      and _pkg.DEFAULTS['optimasi_starlink'] == 'false')
 
 import tempfile
 with tempfile.TemporaryDirectory() as td:
@@ -258,16 +256,15 @@ check('uci-defaults adguard dnsmasq 53 ke 5353',
 
 # --- Notes mencerminkan pilihan terpilih ---
 pilihan = ('nikki=on,openclash=off,tomato=off,adguard=on,'
-           'jarviswrt=off,panel_dzawrt=on,optimasi_starlink=off,'
-           'control_manager=on,modemdata=selalu')
+           'jarviswrt=off,panel_dzawrt=on,optimasi_starlink=on,'
+           'modemdata=selalu')
 notes = run(['bash', str(root / 'scripts/make-notes.sh'), 'official',
              '25.12.6', '25.12.6', '2048', 'wwand', pilihan]).stdout
 for kata in ['OpenWrt official 25.12.6', 'partisi rootfs 2048 MiB',
              'Aplikasi terpilih: Nikki, AdGuard Home, Panel DzaWrt, '
-             'Control Manager (dibuat oleh DzaWrt, saklar utama bawaan OFF)',
-             'Aplikasi tidak dipilih (tidak tertanam): OpenClash, '
-             'Tomato Tunnel + add-on xray, JarvisWrt (saklar Remote bawaan OFF), '
              'Optimasi Starlink',
+             'Aplikasi tidak dipilih (tidak tertanam): OpenClash, '
+             'Tomato Tunnel + add-on xray, JarvisWrt (saklar Remote bawaan OFF)',
              'modemdata tertanam pada cabang 25 (dilewati di 24, tidak ada .ipk)', 'manajer_modem=wwand',
              pilihan, '## Update / isi', '## Kelemahan / belum teruji',
              'step by step', 'login root/root', 'WAJIB ganti',
@@ -277,13 +274,13 @@ notes2 = run(['bash', str(root / 'scripts/make-notes.sh'), 'immortal',
               '25.12.2', '25.12.6', '512', 'modemmanager',
               'nikki=off,openclash=on,tomato=on,adguard=off,'
               'jarviswrt=on,panel_dzawrt=off,optimasi_starlink=off,'
-              'control_manager=off,modemdata=selalu']).stdout
+              'modemdata=selalu']).stdout
 check('notes pilihan lain berubah sesuai isi',
       'ImmortalWrt 25.12.2' in notes2 and 'rootfs 512 MiB' in notes2
       and 'Aplikasi terpilih: OpenClash, Tomato Tunnel + add-on xray, '
           'JarvisWrt' in notes2
       and 'Manajer modem terpilih: ModemManager' in notes2
-      and 'Control Manager' in notes2.split('tidak tertanam):')[1]
+      and 'Optimasi Starlink' in notes2.split('tidak tertanam):')[1]
           .splitlines()[0])
 
 # --- README + deskripsi awal mencerminkan pilihan ---
@@ -291,7 +288,7 @@ readme = (root / 'README.md').read_text()
 deskripsi = (root / 'DESKRIPSI-GITHUB.txt').read_text()
 for kata in ['sumber', 'manajer_modem', 'rootfs_mib', 'nikki', 'openclash',
              'tomato', 'adguard', 'jarviswrt', 'optimasi_starlink',
-             'control_manager', 'panel_dzawrt', 'modemdata tertanam pada cabang 25', 'root/root',
+             'panel_dzawrt', 'modemdata tertanam pada cabang 25', 'root/root',
              'WAJIB ganti']:
     check(f'README awal berisi {kata}', kata in readme)
     check(f'DESKRIPSI berisi {kata}', kata in deskripsi)
@@ -335,13 +332,12 @@ check('modemmanager tanpa wwand deps', 'modemmanager' in mm
 check('wwand apk tertanam',
       len(list((root / 'files/root/wwand-packages').glob('*.apk.b64'))) == 7)
 
-r = run(build + ['official-24.10.8', '1024', 'wwand', 'profil=starlink', 'nikki=true', 'openclash=true', 'tomato=true', 'control_manager=true'])
+r = run(build + ['official-24.10.8', '1024', 'wwand', 'profil=starlink', 'nikki=true', 'openclash=true', 'tomato=true'])
 check('profil starlink ringan tanpa modem', r.returncode == 0
       and 'profil=starlink' in r.stdout and 'adguard=on' in r.stdout
       and 'jarviswrt=on' in r.stdout and 'optimasi_starlink=on' in r.stdout
       and 'nikki=off' in r.stdout and 'openclash=off' in r.stdout
-      and 'tomato=off' in r.stdout and 'control_manager=off' in r.stdout
-      and 'control-manager' not in r.stdout and 'modemdata=off' in r.stdout
+      and 'tomato=off' in r.stdout and 'modemdata=off' in r.stdout
       and 'tailscale' in r.stdout and 'adguardhome' in r.stdout
       and 'kmod-usb-net-qmi-wwan' not in r.stdout
       and 'modemmanager' not in r.stdout and 'sms-tool' not in r.stdout)

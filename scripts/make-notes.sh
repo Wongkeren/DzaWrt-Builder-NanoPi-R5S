@@ -3,10 +3,10 @@
 # Arg: sumber versi pkgver rootfs_mib manajer_modem pilihan
 # pilihan: nikki=on,openclash=off,tomato=off,adguard=off,
 #          jarviswrt=off,panel_dzawrt=on,optimasi_starlink=off,
-#          control_manager=off,modemdata=selalu
+#          modemdata=selalu
 set -euo pipefail
 SUMBER="$1"; VERSI="$2"; PKGVER="$3"; MIB="$4"; MODEM="${5:-wwand}"
-PILIHAN="${6:-nikki=off,openclash=off,tomato=off,adguard=off,jarviswrt=off,panel_dzawrt=on,optimasi_starlink=off,control_manager=off,modemdata=selalu}"
+PILIHAN="${6:-nikki=off,openclash=off,tomato=off,adguard=off,jarviswrt=off,panel_dzawrt=on,optimasi_starlink=off,modemdata=selalu}"
 if [ "$MODEM" = wwand ]; then MODEMNAMA="wwand (tertanam offline, cabang 25)"; else MODEMNAMA="ModemManager"; fi
 if [ "$SUMBER" = official ]; then NAMA="OpenWrt official"; else NAMA="ImmortalWrt"; fi
 nilai() { printf '%s' "$PILIHAN" | tr ',' '\n' | sed -n "s/^$1=//p" | head -1; }
@@ -22,7 +22,6 @@ tambah "AdGuard Home" adguard
 tambah "JarvisWrt (saklar Remote bawaan OFF)" jarviswrt
 tambah "Panel DzaWrt" panel_dzawrt
 tambah "Optimasi Starlink" optimasi_starlink
-tambah "Control Manager (dibuat oleh DzaWrt, saklar utama bawaan OFF)" control_manager
 PROFIL="$(nilai profil)"; [ -n "$PROFIL" ] || PROFIL=umum
 [ -n "$TERPILIH" ] || TERPILIH="(tidak ada aplikasi pilihan)"
 [ -n "$TIDAK" ] || TIDAK="(tidak ada)"
@@ -57,15 +56,13 @@ Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
 5. Cek port WAN/LAN sesuai label, internet, dan menu aplikasi terpilih di atas. Log pasang: /root/dzawrt-apps/install.log dan /root/dzawrt-packages/install.log.
 6. JarvisWrt bila terpilih: lokal tanpa Tailscale; package Tailscale terpasang otomatis di R5S, jalankan tailscale up dan login akun sama di HP/PC, jangan buka port publik. Saklar Remote bawaan OFF.
 7. AdGuard Home bila terpilih: selesaikan wizard-nya, DNS port 5353 dan web UI port 3000 (dnsmasq tetap port 53 meneruskan ke AdGuard).
-8. Control Manager bila terpilih (profil umum saja): saklar utama bawaan OFF dan reboot aman; sesudah LuCI normal, nyalakan manual di LuCI Services > Control Manager. Master OFF melepas filter dan internet langsung normal. Jangan nyalakan bersamaan dengan AdGuard Home, pilih satu penyaring DNS.
-9. eMMC hanya sesudah microSD terbukti stabil; gagal boot cabut microSD untuk kembali.
+8. eMMC hanya sesudah microSD terbukti stabil; gagal boot cabut microSD untuk kembali.
 
 ## Kelemahan / belum teruji
 - Belum terbukti boot di hardware R5S asli; build hijau bukan bukti boot.
 - Package ImmortalWrt memakai format cabang yang sama dari Builder Package ($PKGVER), bukan build khusus ImmortalWrt; dependensi bisa beda.
 - wwand hanya cabang 25 (.apk); cabang 24 pakai ModemManager. Modem belum teruji di hardware R5S asli.
 - Nikki dan OpenClash jangan diaktifkan bersamaan (sama-sama transparent proxy, rebut DNS/TUN/route); aktifkan satu saja. Tomato autostart bawaan mati.
-- Control Manager 1.0-r1 (dibuat oleh DzaWrt) hanya profil umum, profil starlink memaksanya mati; saklar utama bawaan OFF, belum terbukti di hardware R5S asli. Aplikasi VPN/DoH pribadi di perangkat dapat melewati filter DNS-nya.
 - WiFi internal tidak ada di R5S; perlu AP terpisah atau dongle USB RTL8188FU (driver rtl8xxxu + firmware + wpad tertanam, belum teruji hardware R5S).
 - Tiny File Manager tertanam (menu NAS > Tiny File Manager, dependensi php8 di image). Login bawaan admin/admin dan user/12345 (user read-only) wajib langsung diganti.
 - Package DzaWrt boot pertama dipasang satu-satu, diverifikasi, lalu rpcd/uhttpd di-restart agar objek ubus package LuCI terdaftar; gagal pasang dicoba lagi boot berikutnya, log di /root/dzawrt-packages/install.log.

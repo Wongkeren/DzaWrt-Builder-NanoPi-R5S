@@ -2,8 +2,7 @@
 """Tanam package DzaWrt terpilih ke overlay ImageBuilder NanoPi R5S.
 
 Pilihan sama builder STB: panel_dzawrt (package dzawrt), jarviswrt,
-optimasi_starlink (optimasi-starlink + luci-app-optimasi-starlink),
-control_manager (control-manager + luci-app-control-manager).
+optimasi_starlink (optimasi-starlink + luci-app-optimasi-starlink).
 Mengambil release Builder
 Package per versi format yang cocok (.ipk 24, .apk 25), verifikasi
 SHA256, taruh di overlay /root/dzawrt-packages/ + skrip first-boot
@@ -12,8 +11,8 @@ Bila release belum ada: peringatan jelas, build lanjut tanpa package.
 DZAWRT_PACKAGES=wajib menggagalkan, =off mematikan.
 
 Pemakaian:
-  inject-packages.py [--dry-run] <pkgver> <overlay> [panel_dzawrt,jarviswrt,optimasi_starlink,control_manager]
-Pilihan juga bisa dari env JARVISWRT/PANEL_DZAWRT/OPTIMASI_STARLINK/CONTROL_MANAGER
+  inject-packages.py [--dry-run] <pkgver> <overlay> [panel_dzawrt,jarviswrt,optimasi_starlink]
+Pilihan juga bisa dari env JARVISWRT/PANEL_DZAWRT/OPTIMASI_STARLINK
 (true/false/on/off/1/0; panel_dzawrt bawaan true). Argumen daftar
 mengalahkan env; daftar kosong eksplisit ditulis '-'.
 --dry-run: cetak rencana saja, tanpa jaringan, tanpa menulis berkas.
@@ -29,10 +28,8 @@ CHOICES = {
     'panel_dzawrt': ('dzawrt',),
     'jarviswrt': ('jarviswrt',),
     'optimasi_starlink': ('optimasi-starlink', 'luci-app-optimasi-starlink'),
-    'control_manager': ('control-manager', 'luci-app-control-manager'),
 }
-DEFAULTS = {'panel_dzawrt': 'true', 'jarviswrt': 'false', 'optimasi_starlink': 'false',
-            'control_manager': 'false'}
+DEFAULTS = {'panel_dzawrt': 'true', 'jarviswrt': 'false', 'optimasi_starlink': 'false'}
 INSTALL = '''#!/bin/sh
 # Pasang package DzaWrt tertanam (offline, dependensi sudah di rootfs).
 # Satu-satu per berkas: satu package gagal tidak menggagalkan yang lain.
@@ -70,11 +67,6 @@ for f in /root/dzawrt-packages/jarviswrt-*; do
   [ -f "$f" ] || continue
   command -v jarviswrt >/dev/null 2>&1 || {
     echo "VERIFIKASI GAGAL: jarviswrt"; rc=1; }
-done
-for f in /root/dzawrt-packages/control-manager-*; do
-  [ -f "$f" ] || continue
-  [ -x /usr/bin/controlmanager ] || {
-    echo "VERIFIKASI GAGAL: control-manager"; rc=1; }
 done
 rm -f /tmp/luci-indexcache.*
 rm -rf /tmp/luci-modulecache
