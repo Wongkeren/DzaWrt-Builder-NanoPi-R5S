@@ -3,7 +3,7 @@
 
 Pilihan sama builder STB: nikki, openclash, tomato, adguard
 (dzaparental/jarviswrt/panel_dzawrt di inject-packages.py).
-modemdata SELALU tertanam dari files/root/dzawrt-apps-vendor/.
+modemdata tertanam profil umum (profil starlink: --tanpa-modemdata) dari files/root/dzawrt-apps-vendor/.
 Unduhan upstream terpaku SHA256; hasil di overlay /root/dzawrt-apps/
 + uci-defaults pemasang offline saat boot pertama. AdGuard tidak
 diunduh di sini: package ImageBuilder adguardhome +
@@ -178,8 +178,9 @@ def fetch(url):
 
 
 def main(argv):
-    args = [a for a in argv[1:] if a != '--dry-run']
+    args = [a for a in argv[1:] if a not in ('--dry-run', '--tanpa-modemdata')]
     dry = '--dry-run' in argv[1:]
+    tanpa_modemdata = '--tanpa-modemdata' in argv[1:]
     if len(args) < 2:
         print(__doc__)
         return 2
@@ -188,13 +189,13 @@ def main(argv):
     check_branch(version, picked)
     items = plan(version, picked)
     print(f'Aplikasi terpilih: {",".join(picked) if picked else "(tidak ada)"}'
-          f' + modemdata (selalu), format {version}')
+          f' + modemdata ({"dilewati profil starlink" if tanpa_modemdata else "selalu"}), format {version}')
     for item in items:
         app, name, url, sha = item[:4]
         print(f'{"RENCANA unduh" if dry else "Unduh"} [{app}] {name} '
               f'sha256={sha} dari {url}')
-    modemdata = MODEMDATA if version.startswith('25.') else []
-    if not modemdata:
+    modemdata = MODEMDATA if version.startswith('25.') and not tanpa_modemdata else []
+    if not modemdata and not tanpa_modemdata:
         print('PERINGATAN: modemdata hanya .apk cabang 25, dilewati '
               f'untuk format {version} (tidak ada varian .ipk).')
     for name, sha in modemdata:

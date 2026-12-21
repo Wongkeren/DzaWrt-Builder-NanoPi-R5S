@@ -16,9 +16,10 @@ POS=()
 for a in "$@"; do
   case "$a" in
     --dry-run) DRY_RUN=1 ;;
-    nikki=*|openclash=*|tomato=*|adguard=*|dzaparental=*|jarviswrt=*|panel_dzawrt=*|optimasi_starlink=*)
+    profil=*|nikki=*|openclash=*|tomato=*|adguard=*|dzaparental=*|jarviswrt=*|panel_dzawrt=*|optimasi_starlink=*)
       k="${a%%=*}"; v="${a#*=}"
       case "$k" in
+        profil) PROFIL="$v" ;;
         nikki) NIKKI="$v" ;; openclash) OPENCLASH="$v" ;;
         tomato) TOMATO="$v" ;; adguard) ADGUARD="$v" ;;
         dzaparental) DZAPARENTAL="$v" ;; jarviswrt) JARVISWRT="$v" ;;
@@ -48,6 +49,13 @@ DZAPARENTAL="$(bool dzaparental "${DZAPARENTAL:-false}")"
 JARVISWRT="$(bool jarviswrt "${JARVISWRT:-false}")"
 PANEL_DZAWRT="$(bool panel_dzawrt "${PANEL_DZAWRT:-true}")"
 OPTIMASI_STARLINK="$(bool optimasi_starlink "${OPTIMASI_STARLINK:-false}")"
+PROFIL="$(printf '%s' "${PROFIL:-umum}" | tr '[:upper:]' '[:lower:]')"
+case "$PROFIL" in umum|starlink) ;; *) echo "Profil tidak dikenal: $PROFIL (pilih umum/starlink)"; exit 1;; esac
+if [ "$PROFIL" = starlink ]; then
+  # Khusus Starlink ringan: isi tetap, modem tidak semua masuk.
+  NIKKI=off; OPENCLASH=off; TOMATO=off; DZAPARENTAL=off
+  ADGUARD=on; JARVISWRT=on; PANEL_DZAWRT=on; OPTIMASI_STARLINK=on
+fi
 case "$PILIH" in
   official-25.12.6) SUMBER=official; VERSI=25.12.6; PREFIX=openwrt;    BASE=https://downloads.openwrt.org/releases;    PKGVER=25.12.6 ;;
   official-24.10.8) SUMBER=official; VERSI=24.10.8; PREFIX=openwrt;    BASE=https://downloads.openwrt.org/releases;    PKGVER=24.10.8 ;;
@@ -59,13 +67,13 @@ esac
 case "$PKGVER" in
   25.*) ;;
   *)
-    if [ "$MODEM" = wwand ]; then
+    if [ "$PROFIL" = umum ] && [ "$MODEM" = wwand ]; then
       echo "GAGAL: wwand hanya tersedia cabang 25 (.apk); $PILIH format $PKGVER pakai modemmanager." >&2
       exit 1
     fi
-    echo "PERINGATAN: modemdata hanya .apk cabang 25, dilewati untuk $PILIH." >&2 ;;
+    [ "$PROFIL" = umum ] && echo "PERINGATAN: modemdata hanya .apk cabang 25, dilewati untuk $PILIH." >&2 ;;
 esac
-PILIHAN="nikki=$NIKKI,openclash=$OPENCLASH,tomato=$TOMATO,adguard=$ADGUARD,dzaparental=$DZAPARENTAL,jarviswrt=$JARVISWRT,panel_dzawrt=$PANEL_DZAWRT,optimasi_starlink=$OPTIMASI_STARLINK,modemdata=selalu-25"
+PILIHAN="profil=$PROFIL,nikki=$NIKKI,openclash=$OPENCLASH,tomato=$TOMATO,adguard=$ADGUARD,dzaparental=$DZAPARENTAL,jarviswrt=$JARVISWRT,panel_dzawrt=$PANEL_DZAWRT,optimasi_starlink=$OPTIMASI_STARLINK,$([ "$PROFIL" = starlink ] && echo modemdata=off || echo modemdata=selalu-25)"
 daftar() { # pasangan nama=nilai... -> nama yang on, koma; '-' bila kosong
   local out="" p
   for p in "$@"; do [ "${p#*=}" = on ] && out="${out:+$out,}${p%%=*}"; done
@@ -74,7 +82,7 @@ daftar() { # pasangan nama=nilai... -> nama yang on, koma; '-' bila kosong
 APPS="$(daftar "nikki=$NIKKI" "openclash=$OPENCLASH" "tomato=$TOMATO" "adguard=$ADGUARD")"
 PKGS="$(daftar "dzaparental=$DZAPARENTAL" "panel_dzawrt=$PANEL_DZAWRT" "jarviswrt=$JARVISWRT" "optimasi_starlink=$OPTIMASI_STARLINK")"
 # Dependensi ImageBuilder per aplikasi, sama daftar builder STB.
-DEPS="sms-tool" # modemdata selalu: comgt chat sms-tool jsonfilter
+DEPS=""; [ "$PROFIL" = umum ] && DEPS="sms-tool" # modemdata profil umum
 [ "$NIKKI" = on ] && DEPS="$DEPS ip-full kmod-dummy kmod-inet-diag kmod-nft-socket kmod-nft-tproxy kmod-tun yq"
 [ "$OPENCLASH" = on ] && DEPS="$DEPS bash ip-full kmod-tun kmod-nft-tproxy kmod-inet-diag luci-compat ruby ruby-yaml unzip"
 [ "$TOMATO" = on ] && DEPS="$DEPS kmod-tun ip-full"
@@ -83,17 +91,18 @@ DEPS="sms-tool" # modemdata selalu: comgt chat sms-tool jsonfilter
 [ "$JARVISWRT" = on ] && DEPS="$DEPS tailscale"
 [ "$DZAPARENTAL" = on ] && DEPS="$DEPS https-dns-proxy px5g iptables-mod-filter conntrack coreutils-sha256sum iptables-nft ip6tables-nft ca-bundle libustream-mbedtls"
 # panel_dzawrt: coreutils-base64 coreutils-timeout; jarviswrt: jsonfilter ip-full (sudah dasar).
-RAW="$(bash scripts/modem-packages.sh "$MODEM") luci luci-theme-material dnsmasq-full -dnsmasq https-dns-proxy nftables iptables-nft ip-full -ip-tiny -ip-bridge ca-bundle curl jsonfilter flock coreutils-base64 coreutils-timeout conntrack $DEPS"
+MODEMPKG=""; [ "$PROFIL" = umum ] && MODEMPKG="$(bash scripts/modem-packages.sh "$MODEM")"
+RAW="$MODEMPKG luci luci-theme-material dnsmasq-full -dnsmasq https-dns-proxy nftables iptables-nft ip-full -ip-tiny -ip-bridge ca-bundle curl jsonfilter flock coreutils-base64 coreutils-timeout conntrack $DEPS"
 PACKAGES=""; declare -A SUDAH=()
 for p in $RAW; do
   [ -n "${SUDAH[$p]:-}" ] && continue
   SUDAH[$p]=1; PACKAGES="${PACKAGES:+$PACKAGES }$p"
 done
-echo "== Sumber: $SUMBER $VERSI, rootfs ${ROOTFS_MIB} MiB, manajer modem: $MODEM (package DzaWrt format $PKGVER) =="
+echo "== Profil: $PROFIL, sumber: $SUMBER $VERSI, rootfs ${ROOTFS_MIB} MiB, manajer modem: $([ "$PROFIL" = starlink ] && echo tanpa-modem || echo "$MODEM") (package DzaWrt format $PKGVER) =="
 echo "== Pilihan aplikasi: $PILIHAN =="
 if [ "$DRY_RUN" = 1 ]; then
   echo "PACKAGES ImageBuilder: $PACKAGES"
-  python3 scripts/inject-apps.py --dry-run "$PKGVER" /tmp/dzawrt-overlay-dry "$APPS"
+  python3 scripts/inject-apps.py --dry-run $([ "$PROFIL" = starlink ] && echo --tanpa-modemdata) "$PKGVER" /tmp/dzawrt-overlay-dry "$APPS"
   python3 scripts/inject-packages.py --dry-run "$PKGVER" /tmp/dzawrt-overlay-dry "$PKGS"
   bash scripts/make-notes.sh "$SUMBER" "$VERSI" "$PKGVER" "$ROOTFS_MIB" "$MODEM" "$PILIHAN" >/dev/null
   echo "Dry-run selesai: tanpa jaringan, tidak ada build."
@@ -112,8 +121,8 @@ IBDIR="$(find "$WORK" -maxdepth 1 -type d -name '*imagebuilder*' | head -1)"
 # Overlay: uci-defaults DzaWrt + aplikasi/package terpilih tertanam.
 OVERLAY="$WORK/files"; cp -r files "$OVERLAY"; chmod +x "$OVERLAY/etc/uci-defaults/"*
 python3 scripts/inject-packages.py "$PKGVER" "$OVERLAY" "$PKGS"
-python3 scripts/inject-apps.py "$PKGVER" "$OVERLAY" "$APPS"
-if [ "$MODEM" = wwand ]; then
+python3 scripts/inject-apps.py $([ "$PROFIL" = starlink ] && echo --tanpa-modemdata) "$PKGVER" "$OVERLAY" "$APPS"
+if [ "$PROFIL" = umum ] && [ "$MODEM" = wwand ]; then
   cp scripts/wwand-firstboot.sh "$OVERLAY/etc/uci-defaults/98-dzawrt-wwand"; chmod +x "$OVERLAY/etc/uci-defaults/98-dzawrt-wwand"
   # Di repo wwand berupa teks base64 (*.apk.b64); decode ke overlay.
   for f in "$OVERLAY"/root/wwand-packages/*.apk.b64; do base64 -d "$f" > "${f%.b64}"; rm "$f"; done
@@ -132,7 +141,7 @@ find "$IBDIR/bin" -name '*friendlyarm_nanopi-r5s*sysupgrade.img.gz' -exec cp -v 
 for f in dist/*.img.gz; do
   base="$(basename "$f")"; jenis=""
   case "$base" in *ext4*) jenis="-ext4";; *squashfs*) jenis="-squashfs";; esac
-  baru="dzawrt-nanopi-r5s-${SUMBER}-${VERSI}${jenis}-sysupgrade.img.gz"
+  baru="dzawrt-nanopi-r5s-${PROFIL}-${SUMBER}-${VERSI}${jenis}-sysupgrade.img.gz"
   [ "$base" = "$baru" ] || mv -v "$f" "dist/$baru"
 done
 # Image sysupgrade punya metadata ekor sesudah gzip; cek magic saja.

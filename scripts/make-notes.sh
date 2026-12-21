@@ -21,6 +21,8 @@ tambah "AdGuard Home" adguard
 tambah "dzaparental + LuCI" dzaparental
 tambah "JarvisWrt (saklar Remote bawaan OFF)" jarviswrt
 tambah "Panel DzaWrt" panel_dzawrt
+tambah "Optimasi Starlink" optimasi_starlink
+PROFIL="$(nilai profil)"; [ -n "$PROFIL" ] || PROFIL=umum
 [ -n "$TERPILIH" ] || TERPILIH="(tidak ada aplikasi pilihan)"
 [ -n "$TIDAK" ] || TIDAK="(tidak ada)"
 cat <<EOF
@@ -31,17 +33,17 @@ Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
 ## Hasil build (isi terpilih)
 - Image sysupgrade NanoPi R5S (RK3568, target rockchip/armv8, profil friendlyarm_nanopi-r5s) dari ImageBuilder $NAMA $VERSI, partisi rootfs $MIB MiB.
 - Sumber/versi terpilih: $SUMBER-$VERSI (package DzaWrt format $PKGVER). Partisi rootfs terpilih: $MIB MiB.
-- Nama file image: \`dzawrt-nanopi-r5s-${SUMBER}-${VERSI}...-sysupgrade.img.gz\` (dibedakan per sumber+versi agar unduhan Official/ImmortalWrt tidak sama namanya).
-- Release build ini: \`latest-nanopi-r5s-$SUMBER-$VERSI\`. Release terpisah per sumber+versi: build Official tidak menghapus ImmortalWrt, build versi lain tidak menghapus versi ini; hanya build sumber+versi yang sama yang mengganti Release-nya.
-- Aplikasi terpilih: $TERPILIH. modemdata tertanam pada cabang 25 (dilewati di 24, tidak ada .ipk) (menu data modem LuCI), terpasang offline saat boot pertama.
+- Profil build: **$PROFIL**. Nama file image: \`dzawrt-nanopi-r5s-${PROFIL}-${SUMBER}-${VERSI}...-sysupgrade.img.gz\` (dibedakan per profil+sumber+versi agar unduhan tidak sama namanya).
+- Release build ini: \`latest-nanopi-r5s-$PROFIL-$SUMBER-$VERSI\`. Release terpisah per profil+sumber+versi: Starlink tidak menghapus Umum, Official tidak menghapus ImmortalWrt; hanya profil+sumber+versi yang sama yang mengganti Release-nya.
+- Aplikasi terpilih: $TERPILIH. $([ "$PROFIL" = starlink ] && echo "Profil Starlink ringan: Optimasi Starlink + AdGuard Home + JarvisWrt/Tailscale + Panel DzaWrt saja; package/manajer modem dan modemdata tidak masuk." || echo "modemdata tertanam pada cabang 25 (dilewati di 24, tidak ada .ipk), terpasang offline saat boot pertama.")
 - Aplikasi tidak dipilih (tidak tertanam): $TIDAK.
 - Pilihan mentah workflow: \`$PILIHAN\`, manajer_modem=$MODEM.
-- Manajer modem terpilih: $MODEMNAMA saja, tidak dua-duanya. Package modem dasar USB QMI/MBIM/NCM/Huawei-NCM/CDC-Ether/RNDIS/subset/EEM/Sierra/HSO, serial/ACM, uqmi/umbim, luci-proto-qmi/mbim/ncm, MHI PCIe tertanam. Adapter mandiri LAN-to-LAN: colok LAN modem ke port WAN R5S, WAN DHCP bawaan; tethering HP USB DHCP metric 20. Belum teruji di semua modem/adapter asli.
+- $([ "$PROFIL" = starlink ] && echo "Tanpa manajer/package modem: dish Starlink colok LAN ke port WAN R5S, WAN DHCP bawaan." || echo "Manajer modem terpilih: $MODEMNAMA saja, tidak dua-duanya. Package modem dasar USB QMI/MBIM/NCM/Huawei-NCM/CDC-Ether/RNDIS/subset/EEM/Sierra/HSO, serial/ACM, uqmi/umbim, luci-proto-qmi/mbim/ncm, MHI PCIe tertanam. Adapter mandiri LAN-to-LAN: colok LAN modem ke port WAN R5S, WAN DHCP bawaan; tethering HP USB DHCP metric 20. Belum teruji di semua modem/adapter asli.")
 - Aplikasi/package terpilih tertanam di /root/dzawrt-apps dan /root/dzawrt-packages, terpasang sendiri offline saat boot pertama (unduhan upstream terpaku SHA256; package DzaWrt dari Builder Package bila release tersedia saat build). AdGuard Home bila terpilih adalah package ImageBuilder adguardhome + luci-app-adguardhome.
 - Login LuCI pertama: http://192.168.1.1 — user \`root\`, password \`root\`. WAJIB ganti password root segera setelah login pertama.
 
 ## Update / isi
-- Pilihan workflow sama builder STB: sumber/versi, manajer modem (bawaan wwand), ukuran rootfs, dan centang nikki/openclash/tomato/adguard/dzaparental/jarviswrt (bawaan mati) + panel_dzawrt (bawaan hidup); modemdata selalu pada cabang 25, dilewati di 24.
+- Pilihan profil: umum seperti biasa, atau starlink ringan (isi tetap Optimasi Starlink + AdGuard Home + JarvisWrt/Tailscale + Panel DzaWrt, tanpa modem). Profil umum: sumber/versi, manajer modem, rootfs, centang aplikasi; modemdata cabang 25.
 - Sumber bisa dipilih saat Run workflow: OpenWrt official (25.12.6 / 24.10.8) atau ImmortalWrt (25.12.2 / 24.10.7). Jangan campur upgrade antar sumber dengan simpan pengaturan; pindah sumber = pasang bersih.
 - Nikki/OpenClash/Tomato tersedia 24/25 (.ipk upstream cabang 24, .apk cabang 25; Nikki v1.27.0). modemdata dan wwand hanya cabang 25; di 24 modemdata dilewati dan manajer modem ModemManager.
 - Hostname Dza-Wrt, zona Asia/Jakarta, NTP Indonesia, banner DzaWrt, modeswitch Huawei ME909s/DW5821E dihapus, tema Material, tethering HP usb0/eth1 metric 20 zona wan (eth1 hanya bila belum dipakai port bawaan), login root/root wajib diganti.

@@ -67,10 +67,9 @@ check('workflow panel_dzawrt boolean bawaan true',
                 wf, re.S) is not None)
 check('workflow env PANEL_DZAWRT diteruskan',
       "PANEL_DZAWRT: '${{ inputs.panel_dzawrt }}'" in wf)
-check('release terpisah per sumber+versi',
-      "latest-nanopi-r5s-${{ inputs.sumber }}" in wf
-      and 'latest-nanopi-r5s ' not in wf
-      and "name: 'nanopi-r5s-${{ inputs.sumber }}'" in wf)
+check('release terpisah per profil+sumber+versi',
+      "latest-nanopi-r5s-${{ inputs.profil }}-${{ inputs.sumber }}" in wf
+      and "name: 'nanopi-r5s-${{ inputs.profil }}-${{ inputs.sumber }}'" in wf)
 try:
     import yaml
     doc = yaml.safe_load(wf)
@@ -300,5 +299,14 @@ check('modemmanager tanpa wwand deps', 'modemmanager' in mm
 check('wwand apk tertanam',
       len(list((root / 'files/root/wwand-packages').glob('*.apk.b64'))) == 7)
 
+r = run(build + ['official-24.10.8', '1024', 'wwand', 'profil=starlink', 'nikki=true', 'dzaparental=true'])
+check('profil starlink ringan tanpa modem', r.returncode == 0
+      and 'profil=starlink' in r.stdout and 'adguard=on' in r.stdout
+      and 'jarviswrt=on' in r.stdout and 'optimasi_starlink=on' in r.stdout
+      and 'nikki=off' in r.stdout and 'modemdata=off' in r.stdout
+      and 'tailscale' in r.stdout and 'adguardhome' in r.stdout
+      and 'kmod-usb-net-qmi-wwan' not in r.stdout
+      and 'modemmanager' not in r.stdout and 'sms-tool' not in r.stdout)
+check('workflow profil umum/starlink', 'profil:' in wf and 'options: [umum, starlink]' in wf)
 print(f'{sum(ok)}/{len(ok)} lulus')
 sys.exit(0 if all(ok) else 1)
