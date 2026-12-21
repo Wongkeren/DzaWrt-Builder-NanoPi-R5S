@@ -137,6 +137,14 @@ for dep in ['yq', 'kmod-dummy', 'kmod-nft-socket', 'ruby-yaml',
     check(f'deps ImageBuilder semua on: {dep}', dep in pkgs_line.split())
 check('deps tanpa duplikat',
       len(pkgs_line.split()[2:]) == len(set(pkgs_line.split()[2:])))
+_tok = pkgs_line.split()[2:]
+check('konflik dnsmasq/ip dibuang, manajer tunggal',
+      'dnsmasq-full' in _tok and '-dnsmasq' in _tok
+      and 'dnsmasq' not in _tok and 'ip-full' in _tok
+      and '-ip-tiny' in _tok and '-ip-bridge' in _tok
+      and 'ip-tiny' not in _tok and 'ip-bridge' not in _tok
+      and not ({'modemmanager', 'luci-proto-modemmanager'} & set(_tok)
+               and {'ucode-mod-struct', 'kmod-rmnet'} & set(_tok)))
 
 r = run(build + ['official-25.12.6', '1024', 'wwand', 'panel_dzawrt=false'])
 check('dry-run semua package mati tidak unduh package',
