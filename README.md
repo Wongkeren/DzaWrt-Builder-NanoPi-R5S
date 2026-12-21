@@ -34,7 +34,7 @@ Builder firmware NanoPi R5S cabang 24 dan 25 saja, dengan pilihan workflow yang 
 - ImageBuilder resmi target `rockchip/armv8`, profil `friendlyarm_nanopi-r5s` (RK3568, 1x GbE + 2x 2.5GbE).
 - Package modem dasar tertanam: USB modeswitch, QMI/MBIM/NCM/RNDIS, serial/ACM, uqmi/umbim, plus modemdata selalu pada cabang 25, dilewati di 24.
 - Catatan release hasil build mencerminkan pilihan persis: sumber/versi, partisi rootfs, aplikasi terpilih dan tidak terpilih, manajer modem, modemdata, update, kelemahan/belum teruji, syarat + langkah step by step, dan login root/root wajib ganti.
-- Hasil `.img.gz` ext4 + squashfs dan `SHA256SUMS.txt` di Release terpisah per sumber+versi (`latest-nanopi-r5s-official-25.12.6`, `latest-nanopi-r5s-official-24.10.8`, `latest-nanopi-r5s-immortal-25.12.2`, `latest-nanopi-r5s-immortal-24.10.7`); build Official tidak menghapus ImmortalWrt dan versi lain tidak dihapus, hanya sumber+versi yang sama yang terganti terbaru.
+- Hasil `dzawrt-nanopi-r5s-<official/immortal>-<versi>-<ext4/squashfs>-sysupgrade.img.gz` (nama dibedakan per sumber+versi agar unduhan Official/ImmortalWrt tidak sama) dan `SHA256SUMS.txt` di Release terpisah per sumber+versi (`latest-nanopi-r5s-official-25.12.6`, `latest-nanopi-r5s-official-24.10.8`, `latest-nanopi-r5s-immortal-25.12.2`, `latest-nanopi-r5s-immortal-24.10.7`); build Official tidak menghapus ImmortalWrt dan versi lain tidak dihapus, hanya sumber+versi yang sama yang terganti terbaru.
 
 ## Cara kerja
 1. Pilihan workflow divalidasi dulu (sumber cabang 24/25; Nikki/OpenClash 24 .ipk / 25 .apk; modemdata/wwand hanya cabang 25); kombinasi tidak didukung gagal jelas sebelum unduh.

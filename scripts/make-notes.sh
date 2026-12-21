@@ -31,6 +31,7 @@ Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
 ## Hasil build (isi terpilih)
 - Image sysupgrade NanoPi R5S (RK3568, target rockchip/armv8, profil friendlyarm_nanopi-r5s) dari ImageBuilder $NAMA $VERSI, partisi rootfs $MIB MiB.
 - Sumber/versi terpilih: $SUMBER-$VERSI (package DzaWrt format $PKGVER). Partisi rootfs terpilih: $MIB MiB.
+- Nama file image: `dzawrt-nanopi-r5s-${SUMBER}-${VERSI}...-sysupgrade.img.gz` (dibedakan per sumber+versi agar unduhan Official/ImmortalWrt tidak sama namanya).
 - Release build ini: \`latest-nanopi-r5s-$SUMBER-$VERSI\`. Release terpisah per sumber+versi: build Official tidak menghapus ImmortalWrt, build versi lain tidak menghapus versi ini; hanya build sumber+versi yang sama yang mengganti Release-nya.
 - Aplikasi terpilih: $TERPILIH. modemdata tertanam pada cabang 25 (dilewati di 24, tidak ada .ipk) (menu data modem LuCI), terpasang offline saat boot pertama.
 - Aplikasi tidak dipilih (tidak tertanam): $TIDAK.
