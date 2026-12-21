@@ -77,3 +77,5 @@ JarvisWrt terpilih: package Tailscale terpasang otomatis, saklar Remote tetap OF
 
 
 Profil build NanoPi: **umum** seperti biasa, atau **starlink** ringan khusus Starlink (Optimasi Starlink + AdGuard Home + JarvisWrt/Tailscale + Panel DzaWrt saja; package/manajer modem dan modemdata tidak masuk, dish colok LAN ke WAN). Release dan nama file terpisah per profil.
+
+Tiny File Manager tertanam (menu NAS > Tiny File Manager, login bawaan admin/admin wajib diganti). Dongle WiFi USB RTL8188FU didukung driver rtl8xxxu + firmware + wpad (R5S tanpa WiFi internal, belum teruji hardware). Package DzaWrt boot pertama diverifikasi dan rpcd di-restart agar dzaparental tidak RPCError Object not found.
