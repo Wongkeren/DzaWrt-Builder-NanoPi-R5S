@@ -44,7 +44,7 @@ Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
 - Pilihan workflow sama builder STB: sumber/versi, manajer modem (bawaan wwand), ukuran rootfs, dan centang nikki/openclash/tomato/adguard/dzaparental/jarviswrt (bawaan mati) + panel_dzawrt (bawaan hidup); modemdata selalu pada cabang 25, dilewati di 24.
 - Sumber bisa dipilih saat Run workflow: OpenWrt official (25.12.6 / 24.10.8) atau ImmortalWrt (25.12.2 / 24.10.7). Jangan campur upgrade antar sumber dengan simpan pengaturan; pindah sumber = pasang bersih.
 - Nikki/OpenClash/Tomato tersedia 24/25 (.ipk upstream cabang 24, .apk cabang 25; Nikki v1.27.0). modemdata dan wwand hanya cabang 25; di 24 modemdata dilewati dan manajer modem ModemManager.
-- Hostname Dza-Wrt, zona Asia/Jakarta, tema Material bila tersedia.
+- Hostname Dza-Wrt, zona Asia/Jakarta, NTP Indonesia, banner DzaWrt, modeswitch Huawei ME909s/DW5821E dihapus, tema Material, tethering HP usb0/eth1 metric 20 zona wan (eth1 hanya bila belum dipakai port bawaan), login root/root wajib diganti.
 
 ## Syarat dan langkah pasang (step by step)
 1. Syarat: NanoPi R5S asli, microSD bagus, kabel LAN, catu daya stabil. Backup pengaturan lama dulu.

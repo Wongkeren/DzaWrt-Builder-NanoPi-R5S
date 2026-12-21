@@ -39,7 +39,7 @@ Builder firmware NanoPi R5S cabang 24 dan 25 saja, dengan pilihan workflow yang 
 ## Cara kerja
 1. Pilihan workflow divalidasi dulu (sumber cabang 24/25; Nikki/OpenClash 24 .ipk / 25 .apk; modemdata/wwand hanya cabang 25); kombinasi tidak didukung gagal jelas sebelum unduh.
 2. ImageBuilder sumber terpilih diunduh dan SHA256-nya diverifikasi terhadap `sha256sums` resmi.
-3. Overlay DzaWrt ditanam: hostname Dza-Wrt, zona Asia/Jakarta, login root/root, aplikasi terpilih terpaku SHA256, modemdata selalu, package DzaWrt terpilih dari Builder Package.
+3. Overlay DzaWrt ditanam: hostname Dza-Wrt, zona Asia/Jakarta, NTP Indonesia, banner DzaWrt, entri modeswitch Huawei ME909s/DW5821E dihapus, tema Material, tethering HP usb0/eth1 metric 20 zona wan (eth1 hanya bila belum dipakai port bawaan), login root/root, aplikasi terpilih terpaku SHA256, modemdata selalu, package DzaWrt terpilih dari Builder Package.
 4. Image dirakit dengan dependensi ImageBuilder per aplikasi terpilih, gzip diverifikasi, SHA256 dibuat, catatan release jujur sesuai pilihan ditulis.
 
 ## Cara pakai
