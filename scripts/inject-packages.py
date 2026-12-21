@@ -3,7 +3,7 @@
 
 Pilihan sama builder STB: dzaparental (engine + luci-app-dzaparental),
 panel_dzawrt (package dzawrt), jarviswrt. Mengambil release Builder
-Package per versi format yang cocok (.ipk 23/24, .apk 25), verifikasi
+Package per versi format yang cocok (.ipk 24, .apk 25), verifikasi
 SHA256, taruh di overlay /root/dzawrt-packages/ + skrip first-boot
 pemasangnya. Semua pilihan mati: tidak unduh apa pun.
 Bila release belum ada: peringatan jelas, build lanjut tanpa package.

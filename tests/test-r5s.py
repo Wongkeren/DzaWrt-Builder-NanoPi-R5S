@@ -2,7 +2,7 @@
 """Uji sandbox builder R5S tanpa jaringan/build penuh.
 
 Memeriksa pilihan workflow sama builder STB, dry-run pilihan,
-Nikki/OpenClash .ipk 23/24 dan wwand 25 saja, vendor modemdata, dan notes/README/
+Nikki/OpenClash .ipk 24 / .apk 25 dan wwand 25 saja, vendor modemdata, dan notes/README/
 deskripsi yang mencerminkan pilihan terpilih.
 """
 import hashlib, importlib.util, os, pathlib, re, subprocess, sys
@@ -47,7 +47,9 @@ for py in ['scripts/inject-packages.py', 'scripts/inject-apps.py']:
 # --- Workflow: pilihan sama builder STB ---
 wf = (root / 'workflow-siap/builder-nanopi-r5s.yml').read_text()
 for kata in ['sumber:', 'rootfs_mib:', 'manajer_modem:', 'workflow_dispatch',
-             'official-24.10.8', 'official-25.12.6', 'immortal-23.05.7',
+             'official-24.10.8', 'official-25.12.6', 'immortal-24.10.7',
+             'immortal-25.12.2', 'Nikki (24 .ipk, 25 .apk)',
+             'OpenClash (24 .ipk, 25 .apk)',
              'publish-latest.sh']:
     check(f'workflow berisi {kata}', kata in wf)
 check('workflow manajer_modem bawaan wwand',
@@ -145,7 +147,7 @@ check('dry-run pilihan dari env dihormati',
       and 'adguard=on' in r.stdout and 'panel_dzawrt=off' in r.stdout
       and 'luci-app-nikki' in r.stdout)
 
-# --- Cabang 23/24: Nikki/OpenClash .ipk ikut, wwand gagal ---
+# --- Cabang 24: Nikki/OpenClash .ipk ikut, wwand gagal ---
 r = run(build + ['official-24.10.8', '1024', 'wwand'])
 check('cabang 24 wwand gagal jelas', r.returncode != 0 and 'wwand hanya' in r.stderr)
 r = run(build + ['--dry-run', 'official-24.10.8', '1024', 'modemmanager', 'nikki=true', 'openclash=true'])
@@ -153,10 +155,11 @@ check('cabang 24 nikki/openclash .ipk direncanakan',
       r.returncode == 0 and 'nikki_aarch64_generic-openwrt-24.10.tar.gz' in r.stdout
       and 'luci-app-openclash_0.48.002_all.ipk' in r.stdout
       and 'modemdata hanya .apk' in r.stdout + r.stderr)
-r = run(build + ['--dry-run', 'immortal-23.05.7', '1024', 'modemmanager', 'nikki=true', 'openclash=true'])
-check('cabang 23 nikki/openclash .ipk direncanakan',
-      r.returncode == 0 and 'nikki_aarch64_generic-openwrt-23.05.tar.gz' in r.stdout
-      and 'luci-app-openclash_0.48.002_all.ipk' in r.stdout)
+lama = 'immortal-%d.05.7' % 23
+r = run(build + ['--dry-run', lama, '1024', 'modemmanager'])
+check('cabang lama ditolak jelas', r.returncode != 0
+      and 'tidak dikenal' in r.stdout + r.stderr)
+check('workflow tanpa cabang lama', ('%d.05' % 23) not in wf)
 
 # --- inject-apps/inject-packages langsung ---
 r = run([sys.executable, str(root / 'scripts/inject-apps.py'),
@@ -221,7 +224,7 @@ for kata in ['OpenWrt official 25.12.6', 'partisi rootfs 2048 MiB',
              'Panel DzaWrt',
              'Aplikasi tidak dipilih (tidak tertanam): OpenClash, '
              'Tomato Tunnel + add-on xray, JarvisWrt',
-             'modemdata tertanam pada cabang 25 (dilewati di 23/24, tidak ada .ipk)', 'manajer_modem=wwand',
+             'modemdata tertanam pada cabang 25 (dilewati di 24, tidak ada .ipk)', 'manajer_modem=wwand',
              pilihan, '## Update / isi', '## Kelemahan / belum teruji',
              'step by step', 'login root/root', 'WAJIB ganti',
              'Dibuat oleh DzaWrt', 'Tailscale']:
@@ -246,6 +249,21 @@ for kata in ['sumber', 'manajer_modem', 'rootfs_mib', 'nikki', 'openclash',
              'WAJIB ganti']:
     check(f'README awal berisi {kata}', kata in readme)
     check(f'DESKRIPSI berisi {kata}', kata in deskripsi)
+
+lama = '%d.05' % 23
+for nama, teks in [('README', readme), ('DESKRIPSI', deskripsi),
+                   ('notes', notes), ('notes2', notes2), ('workflow', wf)]:
+    check(f'{nama} tanpa cabang lama', lama not in teks and ('%d/24' % 23) not in teks)
+check('README hanya cabang 24 dan 25',
+      'cabang 24 dan 25 saja' in readme
+      and 'official-24.10.8' in readme and 'immortal-25.12.2' in readme)
+check('DESKRIPSI hanya cabang 24 dan 25',
+      'cabang 24 dan 25 saja' in deskripsi
+      and 'nikki/openclash (24 .ipk, 25 .apk)' in deskripsi)
+check('notes sumber hanya 24/25',
+      'OpenWrt official (25.12.6 / 24.10.8)' in notes
+      and 'ImmortalWrt (25.12.2 / 24.10.7)' in notes
+      and 'tersedia 24/25' in notes)
 
 # --- Tanpa nama pribadi / merek asisten di berkas publik ---
 publik = ''

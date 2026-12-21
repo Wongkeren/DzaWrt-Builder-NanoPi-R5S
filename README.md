@@ -2,26 +2,26 @@
 
 Dibuat oleh **DzaWrt** — builder dan developer OpenWrt mandiri untuk STB Amlogic, board Rockchip, dan jaringan rumahan.
 
-Builder firmware NanoPi R5S dengan pilihan workflow yang sama persis dengan builder STB: sumber/versi, manajer modem, ukuran rootfs, dan centang aplikasi. Hasil `.img.gz` + `SHA256SUMS.txt` + catatan release yang mencerminkan isi build terpilih, siap uji microSD lewat GitHub Actions.
+Builder firmware NanoPi R5S cabang 24 dan 25 saja, dengan pilihan workflow yang sama persis dengan builder STB: sumber/versi, manajer modem, ukuran rootfs, dan centang aplikasi. Hasil `.img.gz` + `SHA256SUMS.txt` + catatan release yang mencerminkan isi build terpilih, siap uji microSD lewat GitHub Actions.
 
 ## Pilihan workflow (Run workflow)
 
 | Pilihan | Isi | Bawaan |
 |---|---|---|
-| `sumber` | `official-24.10.8`, `official-25.12.6`, `immortal-24.10.7`, `immortal-25.12.2`, `immortal-23.05.7` | `official-25.12.6` |
+| `sumber` | `official-24.10.8`, `official-25.12.6`, `immortal-24.10.7`, `immortal-25.12.2` | `official-25.12.6` |
 | `manajer_modem` | `wwand` atau `modemmanager` (pilih satu, tidak dua-duanya) | `wwand` |
 | `rootfs_mib` | `512`, `1024`, `2048`, `4096` MiB | `1024` |
-| `nikki` | Nikki + core mihomo-meta (23/24/25; .ipk upstream 23/24) | mati |
-| `openclash` | OpenClash + core clash_meta (23/24/25; .ipk upstream 23/24) | mati |
-| `tomato` | Tomato Tunnel + add-on xray (`.apk` cabang 25, `.ipk` cabang 23/24) | mati |
+| `nikki` | Nikki + core mihomo-meta (24 .ipk, 25 .apk) | mati |
+| `openclash` | OpenClash + core clash_meta (24 .ipk, 25 .apk) | mati |
+| `tomato` | Tomato Tunnel + add-on xray (24 .ipk, 25 .apk) | mati |
 | `adguard` | AdGuard Home (package ImageBuilder `adguardhome` + `luci-app-adguardhome`) | mati |
 | `dzaparental` | dzaparental parental control + LuCI | mati |
 | `jarviswrt` | JarvisWrt remote (saklar Remote bawaan OFF) | mati |
 | `panel_dzawrt` | Panel DzaWrt | hidup |
 
-- **modemdata tertanam pada cabang 25 (dilewati di 23/24, tidak ada .ipk)** (menu data modem LuCI, salinan vendor `files/root/dzawrt-apps-vendor/`), tanpa centang.
-- Nikki/OpenClash/Tomato tersedia 23/24/25 (`.ipk` upstream terpaku SHA256 cabang 23/24, `.apk` cabang 25; Nikki 23.05 v1.25.0 karena release terbaru tidak lagi menerbitkan asset 23.05, Nikki 24.10/25 v1.27.0). modemdata dan wwand hanya cabang 25; di 23/24 modemdata dilewati dengan peringatan dan manajer modem wajib ModemManager (wwand di sana gagal jelas sebelum unduh).
-- Aplikasi terpilih diunduh upstream terpaku SHA256, ditanam di overlay `/root/dzawrt-apps`, dan terpasang offline saat boot pertama; package dzaparental/panel/JarvisWrt dari Builder Package per format (`.ipk` 23/24, `.apk` 25) di `/root/dzawrt-packages`. Semua centang package mati = tidak unduh package.
+- **modemdata tertanam pada cabang 25 (dilewati di 24, tidak ada .ipk)** (menu data modem LuCI, salinan vendor `files/root/dzawrt-apps-vendor/`), tanpa centang.
+- Nikki/OpenClash/Tomato tersedia 24/25 (`.ipk` upstream terpaku SHA256 cabang 24, `.apk` cabang 25; Nikki v1.27.0). modemdata dan wwand hanya cabang 25; di 24 modemdata dilewati dengan peringatan dan manajer modem wajib ModemManager (wwand di sana gagal jelas sebelum unduh).
+- Aplikasi terpilih diunduh upstream terpaku SHA256, ditanam di overlay `/root/dzawrt-apps`, dan terpasang offline saat boot pertama; package dzaparental/panel/JarvisWrt dari Builder Package per format (`.ipk` 24, `.apk` 25) di `/root/dzawrt-packages`. Semua centang package mati = tidak unduh package.
 - Dependensi resmi per aplikasi ditanam via ImageBuilder, sama daftar builder STB.
 - Login LuCI pertama: user `root`, password `root` di http://192.168.1.1 — **WAJIB ganti password root segera** setelah login pertama.
 
@@ -32,12 +32,12 @@ Builder firmware NanoPi R5S dengan pilihan workflow yang sama persis dengan buil
 
 ## Fitur
 - ImageBuilder resmi target `rockchip/armv8`, profil `friendlyarm_nanopi-r5s` (RK3568, 1x GbE + 2x 2.5GbE).
-- Package modem dasar tertanam: USB modeswitch, QMI/MBIM/NCM/RNDIS, serial/ACM, uqmi/umbim, plus modemdata selalu pada cabang 25, dilewati di 23/24.
+- Package modem dasar tertanam: USB modeswitch, QMI/MBIM/NCM/RNDIS, serial/ACM, uqmi/umbim, plus modemdata selalu pada cabang 25, dilewati di 24.
 - Catatan release hasil build mencerminkan pilihan persis: sumber/versi, partisi rootfs, aplikasi terpilih dan tidak terpilih, manajer modem, modemdata, update, kelemahan/belum teruji, syarat + langkah step by step, dan login root/root wajib ganti.
 - Hasil `.img.gz` ext4 + squashfs dan `SHA256SUMS.txt` di Release `latest-nanopi-r5s`; release lama terganti terbaru.
 
 ## Cara kerja
-1. Pilihan workflow divalidasi dulu (termasuk cabang 25 untuk Nikki/OpenClash/modemdata/wwand); kombinasi tidak didukung gagal jelas sebelum unduh.
+1. Pilihan workflow divalidasi dulu (sumber cabang 24/25; Nikki/OpenClash 24 .ipk / 25 .apk; modemdata/wwand hanya cabang 25); kombinasi tidak didukung gagal jelas sebelum unduh.
 2. ImageBuilder sumber terpilih diunduh dan SHA256-nya diverifikasi terhadap `sha256sums` resmi.
 3. Overlay DzaWrt ditanam: hostname Dza-Wrt, zona Asia/Jakarta, login root/root, aplikasi terpilih terpaku SHA256, modemdata selalu, package DzaWrt terpilih dari Builder Package.
 4. Image dirakit dengan dependensi ImageBuilder per aplikasi terpilih, gzip diverifikasi, SHA256 dibuat, catatan release jujur sesuai pilihan ditulis.

@@ -8,9 +8,9 @@ Unduhan upstream terpaku SHA256; hasil di overlay /root/dzawrt-apps/
 + uci-defaults pemasang offline saat boot pertama. AdGuard tidak
 diunduh di sini: package ImageBuilder adguardhome +
 luci-app-adguardhome, di sini hanya uci-defaults topologi amannya.
-Nikki/OpenClash/Tomato tersedia 23/24/25 (.ipk upstream terpaku
-SHA256 cabang 23/24, .apk cabang 25; Nikki 23.05 v1.25.0, 24.10
-v1.27.0). modemdata hanya .apk cabang 25, dilewati di 23/24.
+Nikki/OpenClash/Tomato tersedia 24/25 (.ipk upstream terpaku
+SHA256 cabang 24, .apk cabang 25; Nikki v1.27.0).
+modemdata hanya .apk cabang 25, dilewati di 24.
 
 Pemakaian:
   inject-apps.py [--dry-run] <pkgver> <overlay> [nikki,openclash,...]
@@ -43,9 +43,8 @@ OPENCLASH = [
      'c905e5b269be631c0b0335ea23e26693d168f01ffc6bedcd818f6e7fa86fcf94'),
 ]
 
-# Nikki .ipk upstream: tar release resmi per cabang, SHA256 tar dan
-# tiap .ipk di dalamnya terpaku. 24.10 = v1.27.0, 23.05 = v1.25.0
-# (release Nikki terbaru tidak lagi menerbitkan asset 23.05).
+# Nikki .ipk upstream cabang 24: tar release resmi, SHA256 tar dan
+# tiap .ipk di dalamnya terpaku. 24.10 = v1.27.0.
 NIKKI_TAR = {
     '24': ('nikki_aarch64_generic-openwrt-24.10.tar.gz',
            'https://github.com/nikkinikki-org/OpenWrt-nikki/releases/download/v1.27.0/nikki_aarch64_generic-openwrt-24.10.tar.gz',
@@ -53,11 +52,6 @@ NIKKI_TAR = {
            [('luci-app-nikki_1.27.0-r1_all.ipk','09f85dfdcd4680b31bca426f789d4ef1f5e011a1d216b4d8a17c10cc03dd6bfd'),
             ('nikki_2026.12.12-r1_aarch64_generic.ipk','8698c56926bfb898c03b02048f8fe24a2396d01dd210cbada66546dd36a38959'),
             ('mihomo-meta_1.19.35_aarch64_generic.ipk','d525ffe3fedc9d818ed364f53ddeaea6f13b0b2faf4d8e2a07d16e99538649de')]),
-    '23': ('nikki_aarch64_generic-openwrt-23.05.tar.gz',
-           'https://github.com/nikkinikki-org/OpenWrt-nikki/releases/download/v1.25.0/nikki_aarch64_generic-openwrt-23.05.tar.gz',
-           '6f39d8442e4c7f1bc71a96680c745a2efa45c8d42f7e9038fa5d04d9f55b20ac',
-           [('luci-app-nikki_1.25.0_all.ipk','77f529570d528c79fffa082b0ce11787d10be4b795eb6b587d4d1038084651d4'),
-            ('nikki_2025.12.21-1_aarch64_generic.ipk','8d7183f6e7a962dcd9fc2bc00798728a82bd842725524ae16ed6b2f74dee00c5')]),
 }
 OPENCLASH_IPK = ('luci-app-openclash_0.48.002_all.ipk',
     'https://github.com/vernesong/OpenClash/releases/download/v0.48.002/luci-app-openclash_0.48.002_all.ipk',
@@ -173,7 +167,7 @@ def plan(version, picked):
 
 
 def check_branch(version, picked):
-    """Nikki/OpenClash ada .ipk 23/24; modemdata .apk dilewati di sana."""
+    """Nikki/OpenClash ada .ipk 24, .apk 25; modemdata .apk dilewati di 24."""
     return
 
 
