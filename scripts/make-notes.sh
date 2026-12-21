@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# Catatan release jujur NanoPi R5S, mencerminkan pilihan workflow persis.
+# Catatan release NanoPi R5S sesuai pilihan workflow.
 # Arg: sumber versi pkgver rootfs_mib manajer_modem pilihan
-# pilihan: nikki=on,openclash=off,tomato=off,adguard=off,
-#          jarviswrt=off,panel_dzawrt=on,optimasi_starlink=off,
-#          modemdata=selalu
 set -euo pipefail
 SUMBER="$1"; VERSI="$2"; PKGVER="$3"; MIB="$4"; MODEM="${5:-wwand}"
 PILIHAN="${6:-nikki=off,openclash=off,tomato=off,adguard=off,jarviswrt=off,panel_dzawrt=on,optimasi_starlink=off,modemdata=selalu}"

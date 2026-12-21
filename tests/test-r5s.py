@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""Uji sandbox builder R5S tanpa jaringan/build penuh.
-
-Memeriksa pilihan workflow sama builder STB, dry-run pilihan,
-Nikki/OpenClash .ipk 24 / .apk 25 dan wwand 25 saja, vendor modemdata, dan notes/README/
-deskripsi yang mencerminkan pilihan terpilih.
-"""
+"""Uji sandbox builder R5S tanpa jaringan/build penuh."""
 import hashlib, importlib.util, os, pathlib, re, subprocess, sys
 
 root = pathlib.Path(__file__).resolve().parents[1]
@@ -169,7 +164,7 @@ check('dry-run pilihan dari env dihormati',
       and 'optimasi-starlink,luci-app-optimasi-starlink' in r.stdout
       and 'luci-app-nikki' in r.stdout)
 
-# --- Cabang 24: Nikki/OpenClash .ipk ikut, wwand gagal ---
+# --- Cabang 24 ---
 r = run(build + ['--dry-run', 'official-24.10.8', '1024', 'wwand'])
 check('cabang 24 umum wwand otomatis modemmanager', r.returncode == 0
       and 'otomatis pakai modemmanager' in r.stderr and 'modemmanager' in r.stdout)
@@ -348,8 +343,7 @@ check('starlink wwand 24 immortal tidak gagal', r2.returncode == 0
       and 'tanpa-modem' in r2.stdout and 'PERINGATAN: wwand' not in r2.stderr)
 check('workflow profil umum/starlink', 'profil:' in wf and 'options: [umum, starlink]' in wf
       and 'profil starlink abaikan saja (skip' in wf)
-# TinyFM: mode executable dipaksa, tidak bergantung mode sumber
-# (checkout GitHub 644 semua; gerbang gagal 2026-12-21).
+# TinyFM: mode executable dipaksa (checkout 644 semua).
 _tiny = (root / 'scripts/inject-tinyfm.py').read_text()
 check('tinyfm mode executable dipaksa',
       'EXECUTABLE' in _tiny and '0o755 if rel in EXECUTABLE' in _tiny
