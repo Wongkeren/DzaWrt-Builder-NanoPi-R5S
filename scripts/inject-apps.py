@@ -2,7 +2,7 @@
 """Tanam aplikasi pilihan ke overlay ImageBuilder NanoPi R5S.
 
 Pilihan sama builder STB: nikki, openclash, tomato, adguard
-(jarviswrt/panel_dzawrt/optimasi_starlink di inject-packages.py).
+(jarviswrt/panel_dzawrt/optimasi_starlink/control_manager di inject-packages.py).
 modemdata tertanam profil umum (profil starlink: --tanpa-modemdata) dari files/root/dzawrt-apps-vendor/.
 Unduhan upstream terpaku SHA256; hasil di overlay /root/dzawrt-apps/
 + uci-defaults pemasang offline saat boot pertama. AdGuard tidak
