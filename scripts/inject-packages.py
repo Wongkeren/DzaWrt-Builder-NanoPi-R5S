@@ -17,7 +17,7 @@ mengalahkan env; daftar kosong eksplisit ditulis '-'.
 --dry-run: cetak rencana saja, tanpa jaringan, tanpa menulis berkas.
 """
 import hashlib, json, os, pathlib, re, sys
-import urllib.request
+import urllib.error, urllib.request
 
 UA = {'User-Agent': 'DzaWrt-Builder/1.0', 'Accept': 'application/vnd.github+json'}
 REPO = os.environ.get('DZAWRT_PACKAGE_REPO', 'Wongkeren/DzaWrt-Builder-Package-OpenWrt')
@@ -173,6 +173,17 @@ def main(argv):
         script.write_text(INSTALL)
         script.chmod(0o755)
         print(f'{n} package DzaWrt tertanam di overlay')
+        return 0
+    except urllib.error.HTTPError as e:
+        # 404 = release latest-package-<versi> belum terbit (Builder
+        # Package belum hijau untuk versi ini), bukan package rusak.
+        sebab = (f'release latest-package-{version} belum terbit '
+                 f'(HTTP 404) — jalankan Builder Package dulu sampai '
+                 f'hijau, baru builder ini' if e.code == 404 else str(e))
+        print(f'PERINGATAN: package DzaWrt tidak tertanam ({version}): {sebab}')
+        if mode == 'wajib':
+            return 1
+        print('Build lanjut tanpa package tertanam.')
         return 0
     except Exception as e:
         print(f'PERINGATAN: package DzaWrt tidak tertanam ({version}): {e}')
