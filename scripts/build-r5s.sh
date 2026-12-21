@@ -92,7 +92,7 @@ DEPS=""; [ "$PROFIL" = umum ] && DEPS="sms-tool" # modemdata profil umum
 [ "$DZAPARENTAL" = on ] && DEPS="$DEPS https-dns-proxy px5g iptables-mod-filter conntrack coreutils-sha256sum iptables-nft ip6tables-nft ca-bundle libustream-mbedtls"
 # panel_dzawrt: coreutils-base64 coreutils-timeout; jarviswrt: jsonfilter ip-full (sudah dasar).
 MODEMPKG=""; [ "$PROFIL" = umum ] && MODEMPKG="$(bash scripts/modem-packages.sh "$MODEM")"
-RAW="$MODEMPKG luci luci-theme-material dnsmasq-full -dnsmasq https-dns-proxy nftables iptables-nft ip-full -ip-tiny -ip-bridge ca-bundle curl jsonfilter flock coreutils-base64 coreutils-timeout conntrack $DEPS"
+RAW="$MODEMPKG luci luci-theme-material php8 php8-cgi php8-fastcgi php8-fpm php8-mod-session php8-mod-ctype php8-mod-fileinfo php8-mod-zip php8-mod-iconv php8-mod-mbstring kmod-rtl8xxxu rtl8188fu-firmware wpad-mbedtls iw wifi-scripts wireless-regdb dnsmasq-full -dnsmasq https-dns-proxy nftables iptables-nft ip-full -ip-tiny -ip-bridge ca-bundle curl jsonfilter flock coreutils-base64 coreutils-timeout conntrack $DEPS"
 PACKAGES=""; declare -A SUDAH=()
 for p in $RAW; do
   [ -n "${SUDAH[$p]:-}" ] && continue
@@ -122,6 +122,7 @@ IBDIR="$(find "$WORK" -maxdepth 1 -type d -name '*imagebuilder*' | head -1)"
 OVERLAY="$WORK/files"; cp -r files "$OVERLAY"; chmod +x "$OVERLAY/etc/uci-defaults/"*
 python3 scripts/inject-packages.py "$PKGVER" "$OVERLAY" "$PKGS"
 python3 scripts/inject-apps.py $([ "$PROFIL" = starlink ] && echo --tanpa-modemdata) "$PKGVER" "$OVERLAY" "$APPS"
+python3 scripts/inject-tinyfm.py "$OVERLAY"
 if [ "$PROFIL" = umum ] && [ "$MODEM" = wwand ]; then
   cp scripts/wwand-firstboot.sh "$OVERLAY/etc/uci-defaults/98-dzawrt-wwand"; chmod +x "$OVERLAY/etc/uci-defaults/98-dzawrt-wwand"
   # Di repo wwand berupa teks base64 (*.apk.b64); decode ke overlay.

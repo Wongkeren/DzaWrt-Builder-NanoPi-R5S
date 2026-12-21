@@ -31,21 +31,55 @@ CHOICES = {
 }
 DEFAULTS = {'dzaparental': 'false', 'panel_dzawrt': 'true', 'jarviswrt': 'false', 'optimasi_starlink': 'false'}
 INSTALL = '''#!/bin/sh
-# Pasang package DzaWrt tertanam (offline, dependensi sudah di image).
+# Pasang package DzaWrt tertanam (offline, dependensi sudah di rootfs).
+# Satu-satu per berkas: satu package gagal tidak menggagalkan yang lain.
+# Sesudah pasang: cache LuCI dibersihkan dan rpcd/uhttpd di-restart agar
+# objek ubus (mis. dzaparental/status) terdaftar; tanpa itu LuCI tampil
+# RPCError "Object not found" (terbukti Flippy 2026-12-21: postinst
+# rpcd restart berjalan saat rpcd belum hidup di boot pertama).
+# Gagal pasang/verifikasi -> exit 1, berkas uci-defaults ini TIDAK
+# dihapus sistem dan dicoba lagi boot berikutnya (dulu selalu exit 0,
+# kegagalan hilang diam-diam dan tidak pernah dicoba ulang).
 LOG=/root/dzawrt-packages/install.log
 mkdir -p /root/dzawrt-packages
+rc=0
 {
 echo "== Pasang package DzaWrt $(date) =="
-if ls /root/dzawrt-packages/*.apk >/dev/null 2>&1 && command -v apk >/dev/null 2>&1; then
-  timeout 600 apk add --allow-untrusted /root/dzawrt-packages/*.apk </dev/null
-elif ls /root/dzawrt-packages/*.ipk >/dev/null 2>&1 && command -v opkg >/dev/null 2>&1; then
-  timeout 600 opkg install /root/dzawrt-packages/*.ipk </dev/null
-else
-  echo "tidak ada package / apk-opkg tidak ditemukan"
-fi
-echo "== Selesai rc=$? =="
+found=0
+for f in /root/dzawrt-packages/*.apk /root/dzawrt-packages/*.ipk; do
+  [ -f "$f" ] || continue
+  found=1
+  case "$f" in
+    *.apk) apk add --allow-untrusted "$f" ;;
+    *.ipk) opkg install "$f" ;;
+  esac
+  st=$?
+  echo "pasang $f rc=$st"
+  [ "$st" = 0 ] || rc=1
+done
+[ "$found" = 1 ] || { echo "tidak ada package tertanam"; rc=1; }
+# Verifikasi hasil pasang sesuai berkas yang tertanam.
+for f in /root/dzawrt-packages/luci-app-dzaparental*; do
+  [ -f "$f" ] || continue
+  [ -x /usr/libexec/rpcd/dzaparental ] && [ -x /usr/sbin/dzaparental ] || {
+    echo "VERIFIKASI GAGAL: backend dzaparental tidak terpasang"; rc=1; }
+done
+for f in /root/dzawrt-packages/dzawrt-*; do
+  [ -f "$f" ] || continue
+  [ -x /usr/bin/dzawrt ] || { echo "VERIFIKASI GAGAL: panel dzawrt"; rc=1; }
+done
+for f in /root/dzawrt-packages/jarviswrt-*; do
+  [ -f "$f" ] || continue
+  command -v jarviswrt >/dev/null 2>&1 || {
+    echo "VERIFIKASI GAGAL: jarviswrt"; rc=1; }
+done
+rm -f /tmp/luci-indexcache.*
+rm -rf /tmp/luci-modulecache
+/etc/init.d/rpcd restart 2>/dev/null || /etc/init.d/rpcd reload 2>/dev/null
+/etc/init.d/uhttpd reload 2>/dev/null
+echo "== Selesai rc=$rc =="
 } >> "$LOG" 2>&1
-exit 0
+exit $rc
 '''
 
 
