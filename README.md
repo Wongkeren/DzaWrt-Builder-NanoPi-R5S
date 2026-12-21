@@ -32,7 +32,8 @@ Builder firmware NanoPi R5S cabang 24 dan 25 saja, dengan pilihan workflow yang 
 
 ## Fitur
 - ImageBuilder resmi target `rockchip/armv8`, profil `friendlyarm_nanopi-r5s` (RK3568, 1x GbE + 2x 2.5GbE).
-- Package modem dasar tertanam: USB modeswitch, QMI/MBIM/NCM/RNDIS, serial/ACM, uqmi/umbim, plus modemdata selalu pada cabang 25, dilewati di 24.
+- Package modem dasar tertanam: USB modeswitch, QMI/MBIM/NCM/Huawei-NCM/CDC-Ether/RNDIS/CDC-Subset/CDC-EEM/Sierra/HSO, serial option/wwan/qualcomm/sierrawireless, ACM, uqmi/umbim, luci-proto-qmi/mbim/ncm, comgt/chat, rmnet (wwand), MHI (bus/pci-generic/net/wwan-ctrl/wwan-mbim) untuk modul PCIe/M.2, plus modemdata selalu pada cabang 25, dilewati di 24.
+- **Adapter mandiri LAN-to-LAN** (modem/CPE 4G/5G keluar port LAN): colok kabel LAN modem ke port **WAN** R5S, WAN DHCP bawaan OpenWrt langsung dapat IP dari modem; tethering HP USB `tether_usb0` DHCP metric 20 juga disiapkan. Batas jujur: modem 5G tertentu butuh daya USB cukup dan mode USB yang benar di modulnya; belum teruji di semua modem/adapter asli.
 - Catatan release hasil build mencerminkan pilihan persis: sumber/versi, partisi rootfs, aplikasi terpilih dan tidak terpilih, manajer modem, modemdata, update, kelemahan/belum teruji, syarat + langkah step by step, dan login root/root wajib ganti.
 - Hasil `dzawrt-nanopi-r5s-<official/immortal>-<versi>-<ext4/squashfs>-sysupgrade.img.gz` (nama dibedakan per sumber+versi agar unduhan Official/ImmortalWrt tidak sama) dan `SHA256SUMS.txt` di Release terpisah per sumber+versi (`latest-nanopi-r5s-official-25.12.6`, `latest-nanopi-r5s-official-24.10.8`, `latest-nanopi-r5s-immortal-25.12.2`, `latest-nanopi-r5s-immortal-24.10.7`); build Official tidak menghapus ImmortalWrt dan versi lain tidak dihapus, hanya sumber+versi yang sama yang terganti terbaru.
 
