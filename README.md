@@ -74,3 +74,6 @@ DzaWrt — OpenWrt builder & developer mandiri untuk STB Amlogic, board Rockchip
 Package `optimasi-starlink` + `luci-app-optimasi-starlink` 1.0-r1, pilihan bawaan mati, master switch OFF. Setiap optimasi bisa ON/OFF sendiri: SQM cake, DNS Google + Quad9 (dilewati bila AdGuard Home/dzaparental aktif), rute dish siap bypass, MTU aman, pantau dish. Menu LuCI Services → Optimasi Starlink, bahasa Indonesia. Kelemahan: kecepatan SQM wajib disesuaikan paket Starlink; pantau dish hanya cek jangkauan 192.168.100.1, bukan telemetri resmi; belum terbukti di hardware Starlink asli.
 
 JarvisWrt terpilih: package Tailscale terpasang otomatis, saklar Remote tetap OFF, login manual dengan `tailscale up`.
+
+
+Profil build NanoPi: **umum** seperti biasa, atau **starlink** ringan khusus Starlink (Optimasi Starlink + AdGuard Home + JarvisWrt/Tailscale + Panel DzaWrt saja; package/manajer modem dan modemdata tidak masuk, dish colok LAN ke WAN). Release dan nama file terpisah per profil.
