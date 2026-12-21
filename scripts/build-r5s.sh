@@ -68,8 +68,8 @@ case "$PKGVER" in
   25.*) ;;
   *)
     if [ "$PROFIL" = umum ] && [ "$MODEM" = wwand ]; then
-      echo "GAGAL: wwand hanya tersedia cabang 25 (.apk); $PILIH format $PKGVER pakai modemmanager." >&2
-      exit 1
+      echo "PERINGATAN: wwand hanya cabang 25; $PILIH otomatis pakai modemmanager." >&2
+      MODEM=modemmanager
     fi
     [ "$PROFIL" = umum ] && echo "PERINGATAN: modemdata hanya .apk cabang 25, dilewati untuk $PILIH." >&2 ;;
 esac
