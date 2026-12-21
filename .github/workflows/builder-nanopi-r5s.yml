@@ -38,10 +38,6 @@ on:
         description: AdGuard Home
         type: boolean
         default: false
-      dzaparental:
-        description: dzaparental parental control
-        type: boolean
-        default: false
       jarviswrt:
         description: JarvisWrt (saklar Remote bawaan OFF)
         type: boolean
@@ -70,7 +66,6 @@ jobs:
           OPENCLASH: '${{ inputs.openclash }}'
           TOMATO: '${{ inputs.tomato }}'
           ADGUARD: '${{ inputs.adguard }}'
-          DZAPARENTAL: '${{ inputs.dzaparental }}'
           JARVISWRT: '${{ inputs.jarviswrt }}'
           OPTIMASI_STARLINK: '${{ inputs.optimasi_starlink }}'
           PANEL_DZAWRT: '${{ inputs.panel_dzawrt }}'
