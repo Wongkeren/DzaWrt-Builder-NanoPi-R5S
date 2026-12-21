@@ -70,7 +70,10 @@ jobs:
           PANEL_DZAWRT: '${{ inputs.panel_dzawrt }}'
         run: bash scripts/build-r5s.sh '${{ inputs.sumber }}' '${{ inputs.rootfs_mib }}' '${{ inputs.manajer_modem }}'
       - uses: actions/upload-artifact@v4
-        with: {name: nanopi-r5s-latest, path: dist/*, retention-days: 7}
-      - name: Release terbaru saja
+        with:
+          name: 'nanopi-r5s-${{ inputs.sumber }}'
+          path: dist/*
+          retention-days: 7
+      - name: Release per sumber dan versi (Official/Immortal tidak saling mengganti)
         env: {GH_TOKEN: '${{ github.token }}'}
-        run: bash scripts/publish-latest.sh latest-nanopi-r5s 'NanoPi R5S Terbaru' dist/notes.md nanopi-r5s- dist/*.img.gz dist/SHA256SUMS.txt
+        run: bash scripts/publish-latest.sh 'latest-nanopi-r5s-${{ inputs.sumber }}' 'NanoPi R5S ${{ inputs.sumber }} Terbaru' dist/notes.md 'nanopi-r5s-${{ inputs.sumber }}' dist/*.img.gz dist/SHA256SUMS.txt
