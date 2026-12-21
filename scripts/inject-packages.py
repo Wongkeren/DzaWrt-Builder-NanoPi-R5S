@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Tanam package DzaWrt terpilih ke overlay ImageBuilder NanoPi R5S.
 
-Pilihan sama builder STB: dzaparental (engine + luci-app-dzaparental),
-panel_dzawrt (package dzawrt), jarviswrt. Mengambil release Builder
+Pilihan sama builder STB: panel_dzawrt (package dzawrt), jarviswrt,
+optimasi_starlink (optimasi-starlink + luci-app-optimasi-starlink).
+Mengambil release Builder
 Package per versi format yang cocok (.ipk 24, .apk 25), verifikasi
 SHA256, taruh di overlay /root/dzawrt-packages/ + skrip first-boot
 pemasangnya. Semua pilihan mati: tidak unduh apa pun.
@@ -10,8 +11,8 @@ Bila release belum ada: peringatan jelas, build lanjut tanpa package.
 DZAWRT_PACKAGES=wajib menggagalkan, =off mematikan.
 
 Pemakaian:
-  inject-packages.py [--dry-run] <pkgver> <overlay> [dzaparental,panel_dzawrt,jarviswrt]
-Pilihan juga bisa dari env DZAPARENTAL/JARVISWRT/PANEL_DZAWRT
+  inject-packages.py [--dry-run] <pkgver> <overlay> [panel_dzawrt,jarviswrt,optimasi_starlink]
+Pilihan juga bisa dari env JARVISWRT/PANEL_DZAWRT/OPTIMASI_STARLINK
 (true/false/on/off/1/0; panel_dzawrt bawaan true). Argumen daftar
 mengalahkan env; daftar kosong eksplisit ditulis '-'.
 --dry-run: cetak rencana saja, tanpa jaringan, tanpa menulis berkas.
@@ -24,17 +25,16 @@ REPO = os.environ.get('DZAWRT_PACKAGE_REPO', 'Wongkeren/DzaWrt-Builder-Package-O
 API = os.environ.get('DZAWRT_PACKAGE_API', 'https://api.github.com')
 # Pilihan workflow -> package di release Builder Package.
 CHOICES = {
-    'dzaparental': ('dzaparental', 'luci-app-dzaparental'),
     'panel_dzawrt': ('dzawrt',),
     'jarviswrt': ('jarviswrt',),
     'optimasi_starlink': ('optimasi-starlink', 'luci-app-optimasi-starlink'),
 }
-DEFAULTS = {'dzaparental': 'false', 'panel_dzawrt': 'true', 'jarviswrt': 'false', 'optimasi_starlink': 'false'}
+DEFAULTS = {'panel_dzawrt': 'true', 'jarviswrt': 'false', 'optimasi_starlink': 'false'}
 INSTALL = '''#!/bin/sh
 # Pasang package DzaWrt tertanam (offline, dependensi sudah di rootfs).
 # Satu-satu per berkas: satu package gagal tidak menggagalkan yang lain.
 # Sesudah pasang: cache LuCI dibersihkan dan rpcd/uhttpd di-restart agar
-# objek ubus (mis. dzaparental/status) terdaftar; tanpa itu LuCI tampil
+# objek ubus package LuCI terdaftar; tanpa itu LuCI tampil
 # RPCError "Object not found" (terbukti Flippy 2026-12-21: postinst
 # rpcd restart berjalan saat rpcd belum hidup di boot pertama).
 # Gagal pasang/verifikasi -> exit 1, berkas uci-defaults ini TIDAK
@@ -59,11 +59,6 @@ for f in /root/dzawrt-packages/*.apk /root/dzawrt-packages/*.ipk; do
 done
 [ "$found" = 1 ] || { echo "tidak ada package tertanam"; rc=1; }
 # Verifikasi hasil pasang sesuai berkas yang tertanam.
-for f in /root/dzawrt-packages/luci-app-dzaparental*; do
-  [ -f "$f" ] || continue
-  [ -x /usr/libexec/rpcd/dzaparental ] && [ -x /usr/sbin/dzaparental ] || {
-    echo "VERIFIKASI GAGAL: backend dzaparental tidak terpasang"; rc=1; }
-done
 for f in /root/dzawrt-packages/dzawrt-*; do
   [ -f "$f" ] || continue
   [ -x /usr/bin/dzawrt ] || { echo "VERIFIKASI GAGAL: panel dzawrt"; rc=1; }

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Catatan release jujur NanoPi R5S, mencerminkan pilihan workflow persis.
 # Arg: sumber versi pkgver rootfs_mib manajer_modem pilihan
-# pilihan: nikki=on,openclash=off,tomato=off,adguard=off,dzaparental=off,
+# pilihan: nikki=on,openclash=off,tomato=off,adguard=off,
 #          jarviswrt=off,panel_dzawrt=on,modemdata=selalu
 set -euo pipefail
 SUMBER="$1"; VERSI="$2"; PKGVER="$3"; MIB="$4"; MODEM="${5:-wwand}"
-PILIHAN="${6:-nikki=off,openclash=off,tomato=off,adguard=off,dzaparental=off,jarviswrt=off,panel_dzawrt=on,modemdata=selalu}"
+PILIHAN="${6:-nikki=off,openclash=off,tomato=off,adguard=off,jarviswrt=off,panel_dzawrt=on,modemdata=selalu}"
 if [ "$MODEM" = wwand ]; then MODEMNAMA="wwand (tertanam offline, cabang 25)"; else MODEMNAMA="ModemManager"; fi
 if [ "$SUMBER" = official ]; then NAMA="OpenWrt official"; else NAMA="ImmortalWrt"; fi
 nilai() { printf '%s' "$PILIHAN" | tr ',' '\n' | sed -n "s/^$1=//p" | head -1; }
@@ -18,7 +18,6 @@ tambah "Nikki" nikki
 tambah "OpenClash" openclash
 tambah "Tomato Tunnel + add-on xray" tomato
 tambah "AdGuard Home" adguard
-tambah "dzaparental + LuCI" dzaparental
 tambah "JarvisWrt (saklar Remote bawaan OFF)" jarviswrt
 tambah "Panel DzaWrt" panel_dzawrt
 tambah "Optimasi Starlink" optimasi_starlink
@@ -65,7 +64,7 @@ Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
 - Nikki dan OpenClash jangan diaktifkan bersamaan (sama-sama transparent proxy, rebut DNS/TUN/route); aktifkan satu saja. Tomato autostart bawaan mati.
 - WiFi internal tidak ada di R5S; perlu AP terpisah atau dongle USB RTL8188FU (driver rtl8xxxu + firmware + wpad tertanam, belum teruji hardware R5S).
 - Tiny File Manager tertanam (menu NAS > Tiny File Manager, dependensi php8 di image). Login bawaan admin/admin dan user/12345 (user read-only) wajib langsung diganti.
-- Package DzaWrt boot pertama dipasang satu-satu, diverifikasi, lalu rpcd/uhttpd di-restart agar objek ubus dzaparental terdaftar; gagal pasang dicoba lagi boot berikutnya, log di /root/dzawrt-packages/install.log.
+- Package DzaWrt boot pertama dipasang satu-satu, diverifikasi, lalu rpcd/uhttpd di-restart agar objek ubus package LuCI terdaftar; gagal pasang dicoba lagi boot berikutnya, log di /root/dzawrt-packages/install.log.
 - Rootfs besar perlu perluasan partisi sesudah pasang eMMC bila mau memakai seluruh eMMC.
 - Password bawaan root/root hanya login pertama; WAJIB ganti segera.
 EOF

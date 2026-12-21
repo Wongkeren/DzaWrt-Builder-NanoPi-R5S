@@ -4,7 +4,7 @@
 #   official-25.12.6 | official-24.10.8
 #   immortal-25.12.2 | immortal-24.10.7
 # Pilihan aplikasi sama builder STB (env atau argumen kunci=nilai):
-#   NIKKI OPENCLASH TOMATO ADGUARD DZAPARENTAL JARVISWRT (bawaan false)
+#   NIKKI OPENCLASH TOMATO ADGUARD JARVISWRT OPTIMASI_STARLINK (bawaan false)
 #   PANEL_DZAWRT (bawaan true); modemdata tertanam pada cabang 25 (dilewati di 24, tidak ada .ipk).
 # Nilai: true/false/on/off/1/0. --dry-run: cetak rencana pilihan +
 # package ImageBuilder, tanpa jaringan, tanpa build.
@@ -16,13 +16,13 @@ POS=()
 for a in "$@"; do
   case "$a" in
     --dry-run) DRY_RUN=1 ;;
-    profil=*|nikki=*|openclash=*|tomato=*|adguard=*|dzaparental=*|jarviswrt=*|panel_dzawrt=*|optimasi_starlink=*)
+    profil=*|nikki=*|openclash=*|tomato=*|adguard=*|jarviswrt=*|panel_dzawrt=*|optimasi_starlink=*)
       k="${a%%=*}"; v="${a#*=}"
       case "$k" in
         profil) PROFIL="$v" ;;
         nikki) NIKKI="$v" ;; openclash) OPENCLASH="$v" ;;
         tomato) TOMATO="$v" ;; adguard) ADGUARD="$v" ;;
-        dzaparental) DZAPARENTAL="$v" ;; jarviswrt) JARVISWRT="$v" ;;
+        jarviswrt) JARVISWRT="$v" ;;
         panel_dzawrt) PANEL_DZAWRT="$v" ;;
         optimasi_starlink) OPTIMASI_STARLINK="$v" ;;
       esac ;;
@@ -44,7 +44,6 @@ NIKKI="$(bool nikki "${NIKKI:-false}")"
 OPENCLASH="$(bool openclash "${OPENCLASH:-false}")"
 TOMATO="$(bool tomato "${TOMATO:-false}")"
 ADGUARD="$(bool adguard "${ADGUARD:-false}")"
-DZAPARENTAL="$(bool dzaparental "${DZAPARENTAL:-false}")"
 JARVISWRT="$(bool jarviswrt "${JARVISWRT:-false}")"
 PANEL_DZAWRT="$(bool panel_dzawrt "${PANEL_DZAWRT:-true}")"
 OPTIMASI_STARLINK="$(bool optimasi_starlink "${OPTIMASI_STARLINK:-false}")"
@@ -52,7 +51,7 @@ PROFIL="$(printf '%s' "${PROFIL:-umum}" | tr '[:upper:]' '[:lower:]')"
 case "$PROFIL" in umum|starlink) ;; *) echo "Profil tidak dikenal: $PROFIL (pilih umum/starlink)"; exit 1;; esac
 if [ "$PROFIL" = starlink ]; then
   # Khusus Starlink ringan: isi tetap, modem tidak semua masuk.
-  NIKKI=off; OPENCLASH=off; TOMATO=off; DZAPARENTAL=off
+  NIKKI=off; OPENCLASH=off; TOMATO=off
   ADGUARD=on; JARVISWRT=on; PANEL_DZAWRT=on; OPTIMASI_STARLINK=on
   # Pilihan manajer modem diabaikan total (skip): nilai apa pun, termasuk
   # wwand di cabang 24, tidak dipakai dan tidak menggagalkan build.
@@ -77,14 +76,14 @@ case "$PKGVER" in
     fi
     [ "$PROFIL" = umum ] && echo "PERINGATAN: modemdata hanya .apk cabang 25, dilewati untuk $PILIH." >&2 ;;
 esac
-PILIHAN="profil=$PROFIL,nikki=$NIKKI,openclash=$OPENCLASH,tomato=$TOMATO,adguard=$ADGUARD,dzaparental=$DZAPARENTAL,jarviswrt=$JARVISWRT,panel_dzawrt=$PANEL_DZAWRT,optimasi_starlink=$OPTIMASI_STARLINK,$([ "$PROFIL" = starlink ] && echo modemdata=off || echo modemdata=selalu-25)"
+PILIHAN="profil=$PROFIL,nikki=$NIKKI,openclash=$OPENCLASH,tomato=$TOMATO,adguard=$ADGUARD,jarviswrt=$JARVISWRT,panel_dzawrt=$PANEL_DZAWRT,optimasi_starlink=$OPTIMASI_STARLINK,$([ "$PROFIL" = starlink ] && echo modemdata=off || echo modemdata=selalu-25)"
 daftar() { # pasangan nama=nilai... -> nama yang on, koma; '-' bila kosong
   local out="" p
   for p in "$@"; do [ "${p#*=}" = on ] && out="${out:+$out,}${p%%=*}"; done
   echo "${out:--}"
 }
 APPS="$(daftar "nikki=$NIKKI" "openclash=$OPENCLASH" "tomato=$TOMATO" "adguard=$ADGUARD")"
-PKGS="$(daftar "dzaparental=$DZAPARENTAL" "panel_dzawrt=$PANEL_DZAWRT" "jarviswrt=$JARVISWRT" "optimasi_starlink=$OPTIMASI_STARLINK")"
+PKGS="$(daftar "panel_dzawrt=$PANEL_DZAWRT" "jarviswrt=$JARVISWRT" "optimasi_starlink=$OPTIMASI_STARLINK")"
 # Dependensi ImageBuilder per aplikasi, sama daftar builder STB.
 DEPS=""; [ "$PROFIL" = umum ] && DEPS="sms-tool" # modemdata profil umum
 [ "$NIKKI" = on ] && DEPS="$DEPS ip-full kmod-dummy kmod-inet-diag kmod-nft-socket kmod-nft-tproxy kmod-tun yq"
@@ -93,7 +92,6 @@ DEPS=""; [ "$PROFIL" = umum ] && DEPS="sms-tool" # modemdata profil umum
 [ "$ADGUARD" = on ] && DEPS="$DEPS adguardhome luci-app-adguardhome"
 [ "$OPTIMASI_STARLINK" = on ] && DEPS="$DEPS sqm-scripts kmod-sched-cake"
 [ "$JARVISWRT" = on ] && DEPS="$DEPS tailscale"
-[ "$DZAPARENTAL" = on ] && DEPS="$DEPS https-dns-proxy px5g iptables-mod-filter conntrack coreutils-sha256sum iptables-nft ip6tables-nft ca-bundle libustream-mbedtls"
 # panel_dzawrt: coreutils-base64 coreutils-timeout; jarviswrt: jsonfilter ip-full (sudah dasar).
 MODEMPKG=""; [ "$PROFIL" = umum ] && MODEMPKG="$(bash scripts/modem-packages.sh "$MODEM")"
 RAW="$MODEMPKG luci luci-theme-material php8 php8-cgi php8-fastcgi php8-fpm php8-mod-session php8-mod-ctype php8-mod-fileinfo php8-mod-zip php8-mod-iconv php8-mod-mbstring kmod-rtl8xxxu rtl8188fu-firmware wpad-mbedtls iw wifi-scripts wireless-regdb dnsmasq-full -dnsmasq https-dns-proxy nftables iptables-nft ip-full -ip-tiny -ip-bridge ca-bundle curl jsonfilter flock coreutils-base64 coreutils-timeout conntrack $DEPS"

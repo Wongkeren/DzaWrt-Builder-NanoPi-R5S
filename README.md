@@ -16,19 +16,18 @@ Builder firmware NanoPi R5S cabang 24 dan 25 saja, dengan pilihan workflow yang 
 | `openclash` | OpenClash + core clash_meta (24 .ipk, 25 .apk) | mati |
 | `tomato` | Tomato Tunnel + add-on xray (24 .ipk, 25 .apk) | mati |
 | `adguard` | AdGuard Home (package ImageBuilder `adguardhome` + `luci-app-adguardhome`) | mati |
-| `dzaparental` | dzaparental parental control + LuCI | mati |
 | `jarviswrt` | JarvisWrt remote (saklar Remote bawaan OFF) | mati |
 | `panel_dzawrt` | Panel DzaWrt | hidup |
 
 - **modemdata tertanam pada cabang 25 (dilewati di 24, tidak ada .ipk)** (menu data modem LuCI, salinan vendor `files/root/dzawrt-apps-vendor/`), tanpa centang.
 - Nikki/OpenClash/Tomato tersedia 24/25 (`.ipk` upstream terpaku SHA256 cabang 24, `.apk` cabang 25; Nikki v1.27.0). modemdata dan wwand hanya cabang 25; di 24 modemdata dilewati dan wwand otomatis diganti ModemManager (profil umum); profil starlink tanpa modem sama sekali, pilihan manajer modem diabaikan total.
-- Aplikasi terpilih diunduh upstream terpaku SHA256, ditanam di overlay `/root/dzawrt-apps`, dan terpasang offline saat boot pertama; package dzaparental/panel/JarvisWrt dari Builder Package per format (`.ipk` 24, `.apk` 25) di `/root/dzawrt-packages`. Semua centang package mati = tidak unduh package.
+- Aplikasi terpilih diunduh upstream terpaku SHA256, ditanam di overlay `/root/dzawrt-apps`, dan terpasang offline saat boot pertama; package panel/JarvisWrt/Optimasi Starlink dari Builder Package per format (`.ipk` 24, `.apk` 25) di `/root/dzawrt-packages`. Semua centang package mati = tidak unduh package.
 - Dependensi resmi per aplikasi ditanam via ImageBuilder, sama daftar builder STB.
 - Login LuCI pertama: user `root`, password `root` di http://192.168.1.1 — **WAJIB ganti password root segera** setelah login pertama.
 
 ## Keahlian
 - Firmware OpenWrt kustom untuk board Rockchip dan STB Amlogic.
-- Package parental control, panel, dan remote OpenWrt.
+- Package panel, optimasi Starlink, dan remote OpenWrt.
 - Build otomatis GitHub Actions dengan verifikasi SHA256.
 
 ## Fitur
@@ -45,7 +44,7 @@ Builder firmware NanoPi R5S cabang 24 dan 25 saja, dengan pilihan workflow yang 
 4. Image dirakit dengan dependensi ImageBuilder per aplikasi terpilih, gzip diverifikasi, SHA256 dibuat, catatan release jujur sesuai pilihan ditulis.
 
 ## Cara pakai
-1. Jalankan Builder Package dulu sampai Release per versi terbit (untuk dzaparental/panel/JarvisWrt).
+1. Jalankan Builder Package dulu sampai Release per versi terbit (untuk panel/JarvisWrt/Optimasi Starlink).
 2. Di repo ini: Actions → Builder NanoPi R5S → Run workflow → pilih sumber/versi, manajer modem, ukuran rootfs, dan centang aplikasi → Run workflow.
 3. Download image dari Release sumber+versi yang dipilih (Official/ImmortalWrt tersimpan berdampingan, tidak saling menghapus), verifikasi SHA256 terhadap `SHA256SUMS.txt`.
 4. Tulis ke microSD, uji boot dari microSD dulu, sambung kabel LAN, buka http://192.168.1.1, login root/root, langsung ganti password.
@@ -54,7 +53,7 @@ Builder firmware NanoPi R5S cabang 24 dan 25 saja, dengan pilihan workflow yang 
 7. AdGuard Home bila terpilih: selesaikan wizard, DNS port 5353 dan web UI port 3000.
 8. eMMC hanya sesudah microSD terbukti stabil.
 
-Dry-run lokal tanpa jaringan: `bash scripts/build-r5s.sh --dry-run official-25.12.6 1024 wwand nikki=true dzaparental=true` mencetak rencana pilihan, package ImageBuilder, dan unduhan terpaku SHA256.
+Dry-run lokal tanpa jaringan: `bash scripts/build-r5s.sh --dry-run official-25.12.6 1024 wwand nikki=true jarviswrt=true` mencetak rencana pilihan, package ImageBuilder, dan unduhan terpaku SHA256.
 
 ## Catatan penting / kelemahan
 - Jangan campur upgrade antar sumber (official ↔ ImmortalWrt) dengan simpan pengaturan; pindah sumber = pasang bersih.
@@ -72,11 +71,11 @@ DzaWrt — OpenWrt builder & developer mandiri untuk STB Amlogic, board Rockchip
 
 ## Optimasi Starlink (dibuat oleh DzaWrt)
 
-Package `optimasi-starlink` + `luci-app-optimasi-starlink` 1.0-r1, pilihan bawaan mati, master switch OFF. Setiap optimasi bisa ON/OFF sendiri: SQM cake, DNS Google + Quad9 (dilewati bila AdGuard Home/dzaparental aktif), rute dish siap bypass, MTU aman, pantau dish. Menu LuCI Services → Optimasi Starlink, bahasa Indonesia. Kelemahan: kecepatan SQM wajib disesuaikan paket Starlink; pantau dish hanya cek jangkauan 192.168.100.1, bukan telemetri resmi; belum terbukti di hardware Starlink asli.
+Package `optimasi-starlink` + `luci-app-optimasi-starlink` 1.0-r1, pilihan bawaan mati, master switch OFF. Setiap optimasi bisa ON/OFF sendiri: SQM cake, DNS Google + Quad9 (dilewati bila AdGuard Home aktif), rute dish siap bypass, MTU aman, pantau dish. Menu LuCI Services → Optimasi Starlink, bahasa Indonesia. Kelemahan: kecepatan SQM wajib disesuaikan paket Starlink; pantau dish hanya cek jangkauan 192.168.100.1, bukan telemetri resmi; belum terbukti di hardware Starlink asli.
 
 JarvisWrt terpilih: package Tailscale terpasang otomatis, saklar Remote tetap OFF, login manual dengan `tailscale up`.
 
 
 Profil build NanoPi: **umum** seperti biasa, atau **starlink** ringan khusus Starlink (Optimasi Starlink + AdGuard Home + JarvisWrt/Tailscale + Panel DzaWrt saja; package/manajer modem dan modemdata tidak masuk, dish colok LAN ke WAN). Release dan nama file terpisah per profil.
 
-Tiny File Manager tertanam (menu NAS > Tiny File Manager, login bawaan admin/admin wajib diganti). Dongle WiFi USB RTL8188FU didukung driver rtl8xxxu + firmware + wpad (R5S tanpa WiFi internal, belum teruji hardware). Package DzaWrt boot pertama diverifikasi dan rpcd di-restart agar dzaparental tidak RPCError Object not found.
+Tiny File Manager tertanam (menu NAS > Tiny File Manager, login bawaan admin/admin wajib diganti). Dongle WiFi USB RTL8188FU didukung driver rtl8xxxu + firmware + wpad (R5S tanpa WiFi internal, belum teruji hardware). Package DzaWrt boot pertama diverifikasi dan rpcd di-restart agar menu LuCI package tidak RPCError Object not found.
