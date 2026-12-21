@@ -31,7 +31,7 @@ Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
 ## Hasil build (isi terpilih)
 - Image sysupgrade NanoPi R5S (RK3568, target rockchip/armv8, profil friendlyarm_nanopi-r5s) dari ImageBuilder $NAMA $VERSI, partisi rootfs $MIB MiB.
 - Sumber/versi terpilih: $SUMBER-$VERSI (package DzaWrt format $PKGVER). Partisi rootfs terpilih: $MIB MiB.
-- Nama file image: `dzawrt-nanopi-r5s-${SUMBER}-${VERSI}...-sysupgrade.img.gz` (dibedakan per sumber+versi agar unduhan Official/ImmortalWrt tidak sama namanya).
+- Nama file image: \`dzawrt-nanopi-r5s-${SUMBER}-${VERSI}...-sysupgrade.img.gz\` (dibedakan per sumber+versi agar unduhan Official/ImmortalWrt tidak sama namanya).
 - Release build ini: \`latest-nanopi-r5s-$SUMBER-$VERSI\`. Release terpisah per sumber+versi: build Official tidak menghapus ImmortalWrt, build versi lain tidak menghapus versi ini; hanya build sumber+versi yang sama yang mengganti Release-nya.
 - Aplikasi terpilih: $TERPILIH. modemdata tertanam pada cabang 25 (dilewati di 24, tidak ada .ipk) (menu data modem LuCI), terpasang offline saat boot pertama.
 - Aplikasi tidak dipilih (tidak tertanam): $TIDAK.
@@ -52,7 +52,7 @@ Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
 3. Tulis image .img.gz ke microSD (balenaEtcher/Rufus), pasang microSD, nyalakan, uji boot dari microSD dulu.
 4. Sambung kabel ke port LAN, buka http://192.168.1.1, login root/root, langsung ganti password (WAJIB ganti).
 5. Cek port WAN/LAN sesuai label, internet, dan menu aplikasi terpilih di atas. Log pasang: /root/dzawrt-apps/install.log dan /root/dzawrt-packages/install.log.
-6. JarvisWrt bila terpilih: lokal tanpa Tailscale; akses jauh wajib Tailscale di R5S dan HP/PC akun yang sama, jangan buka port publik. Saklar Remote bawaan OFF.
+6. JarvisWrt bila terpilih: lokal tanpa Tailscale; package Tailscale terpasang otomatis di R5S, jalankan tailscale up dan login akun sama di HP/PC, jangan buka port publik. Saklar Remote bawaan OFF.
 7. AdGuard Home bila terpilih: selesaikan wizard-nya, DNS port 5353 dan web UI port 3000 (dnsmasq tetap port 53 meneruskan ke AdGuard).
 8. eMMC hanya sesudah microSD terbukti stabil; gagal boot cabut microSD untuk kembali.
 

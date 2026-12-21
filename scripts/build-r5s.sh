@@ -80,6 +80,7 @@ DEPS="sms-tool" # modemdata selalu: comgt chat sms-tool jsonfilter
 [ "$TOMATO" = on ] && DEPS="$DEPS kmod-tun ip-full"
 [ "$ADGUARD" = on ] && DEPS="$DEPS adguardhome luci-app-adguardhome"
 [ "$OPTIMASI_STARLINK" = on ] && DEPS="$DEPS sqm-scripts kmod-sched-cake"
+[ "$JARVISWRT" = on ] && DEPS="$DEPS tailscale"
 [ "$DZAPARENTAL" = on ] && DEPS="$DEPS https-dns-proxy px5g iptables-mod-filter conntrack coreutils-sha256sum iptables-nft ip6tables-nft ca-bundle libustream-mbedtls"
 # panel_dzawrt: coreutils-base64 coreutils-timeout; jarviswrt: jsonfilter ip-full (sudah dasar).
 RAW="$(bash scripts/modem-packages.sh "$MODEM") luci luci-theme-material dnsmasq-full -dnsmasq https-dns-proxy nftables iptables-nft ip-full -ip-tiny -ip-bridge ca-bundle curl jsonfilter flock coreutils-base64 coreutils-timeout conntrack $DEPS"
