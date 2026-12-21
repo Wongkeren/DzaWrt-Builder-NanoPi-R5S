@@ -9,7 +9,8 @@ Builder firmware NanoPi R5S cabang 24 dan 25 saja, dengan pilihan workflow yang 
 | Pilihan | Isi | Bawaan |
 |---|---|---|
 | `sumber` | `official-24.10.8`, `official-25.12.6`, `immortal-24.10.7`, `immortal-25.12.2` | `official-25.12.6` |
-| `manajer_modem` | `wwand` atau `modemmanager` (pilih satu, tidak dua-duanya) | `wwand` |
+| `profil` | `umum` seperti biasa; `starlink` ringan khusus Starlink (Optimasi Starlink + AdGuard Home + JarvisWrt/Tailscale + Panel DzaWrt, tanpa modem) | `umum` |
+| `manajer_modem` | **Hanya profil umum**: `wwand` atau `modemmanager` (pilih satu). **Profil starlink abaikan saja (skip)** — pilihan ini tidak dipakai dan tidak menggagalkan build, termasuk wwand di cabang 24 | `wwand` |
 | `rootfs_mib` | `512`, `1024`, `2048`, `4096` MiB | `1024` |
 | `nikki` | Nikki + core mihomo-meta (24 .ipk, 25 .apk) | mati |
 | `openclash` | OpenClash + core clash_meta (24 .ipk, 25 .apk) | mati |
@@ -20,7 +21,7 @@ Builder firmware NanoPi R5S cabang 24 dan 25 saja, dengan pilihan workflow yang 
 | `panel_dzawrt` | Panel DzaWrt | hidup |
 
 - **modemdata tertanam pada cabang 25 (dilewati di 24, tidak ada .ipk)** (menu data modem LuCI, salinan vendor `files/root/dzawrt-apps-vendor/`), tanpa centang.
-- Nikki/OpenClash/Tomato tersedia 24/25 (`.ipk` upstream terpaku SHA256 cabang 24, `.apk` cabang 25; Nikki v1.27.0). modemdata dan wwand hanya cabang 25; di 24 modemdata dilewati dengan peringatan dan manajer modem wajib ModemManager (wwand di sana gagal jelas sebelum unduh).
+- Nikki/OpenClash/Tomato tersedia 24/25 (`.ipk` upstream terpaku SHA256 cabang 24, `.apk` cabang 25; Nikki v1.27.0). modemdata dan wwand hanya cabang 25; di 24 modemdata dilewati dan wwand otomatis diganti ModemManager (profil umum); profil starlink tanpa modem sama sekali, pilihan manajer modem diabaikan total.
 - Aplikasi terpilih diunduh upstream terpaku SHA256, ditanam di overlay `/root/dzawrt-apps`, dan terpasang offline saat boot pertama; package dzaparental/panel/JarvisWrt dari Builder Package per format (`.ipk` 24, `.apk` 25) di `/root/dzawrt-packages`. Semua centang package mati = tidak unduh package.
 - Dependensi resmi per aplikasi ditanam via ImageBuilder, sama daftar builder STB.
 - Login LuCI pertama: user `root`, password `root` di http://192.168.1.1 — **WAJIB ganti password root segera** setelah login pertama.
