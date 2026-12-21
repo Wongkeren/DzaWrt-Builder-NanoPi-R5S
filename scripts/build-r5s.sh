@@ -125,6 +125,15 @@ make -C "$IBDIR" image PROFILE=friendlyarm_nanopi-r5s \
 rm -rf dist; mkdir -p dist
 find "$IBDIR/bin" -name '*friendlyarm_nanopi-r5s*sysupgrade.img.gz' -exec cp -v {} dist/ \;
 [ "$(find dist -name '*.img.gz' | wc -l)" -gt 0 ] || { echo "Image tidak terbentuk"; exit 1; }
+# Nama file download dibedakan per sumber+versi agar Official dan
+# ImmortalWrt tidak sama namanya sesudah diunduh; jenis filesystem
+# (ext4/squashfs) dari nama asli dipertahankan.
+for f in dist/*.img.gz; do
+  base="$(basename "$f")"; jenis=""
+  case "$base" in *ext4*) jenis="-ext4";; *squashfs*) jenis="-squashfs";; esac
+  baru="dzawrt-nanopi-r5s-${SUMBER}-${VERSI}${jenis}-sysupgrade.img.gz"
+  [ "$base" = "$baru" ] || mv -v "$f" "dist/$baru"
+done
 # Image sysupgrade punya metadata ekor sesudah gzip; cek magic saja.
 for f in dist/*.img.gz; do [ "$(head -c2 "$f" | od -An -tx1 | tr -d ' \n')" = 1f8b ] || { echo "Bukan gzip: $f"; exit 1; }; done
 (cd dist && sha256sum *.img.gz > SHA256SUMS.txt)
