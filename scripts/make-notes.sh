@@ -36,7 +36,7 @@ Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
 - Aplikasi terpilih: $TERPILIH. modemdata tertanam pada cabang 25 (dilewati di 24, tidak ada .ipk) (menu data modem LuCI), terpasang offline saat boot pertama.
 - Aplikasi tidak dipilih (tidak tertanam): $TIDAK.
 - Pilihan mentah workflow: \`$PILIHAN\`, manajer_modem=$MODEM.
-- Manajer modem terpilih: $MODEMNAMA saja, tidak dua-duanya. Package modem dasar USB QMI/MBIM/NCM/RNDIS/serial tertanam.
+- Manajer modem terpilih: $MODEMNAMA saja, tidak dua-duanya. Package modem dasar USB QMI/MBIM/NCM/Huawei-NCM/CDC-Ether/RNDIS/subset/EEM/Sierra/HSO, serial/ACM, uqmi/umbim, luci-proto-qmi/mbim/ncm, MHI PCIe tertanam. Adapter mandiri LAN-to-LAN: colok LAN modem ke port WAN R5S, WAN DHCP bawaan; tethering HP USB DHCP metric 20. Belum teruji di semua modem/adapter asli.
 - Aplikasi/package terpilih tertanam di /root/dzawrt-apps dan /root/dzawrt-packages, terpasang sendiri offline saat boot pertama (unduhan upstream terpaku SHA256; package DzaWrt dari Builder Package bila release tersedia saat build). AdGuard Home bila terpilih adalah package ImageBuilder adguardhome + luci-app-adguardhome.
 - Login LuCI pertama: http://192.168.1.1 — user \`root\`, password \`root\`. WAJIB ganti password root segera setelah login pertama.
 
