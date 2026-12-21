@@ -46,10 +46,6 @@ on:
         description: Optimasi Starlink (dibuat oleh DzaWrt, master OFF)
         type: boolean
         default: false
-      control_manager:
-        description: Control Manager penyaring DNS (dibuat oleh DzaWrt, saklar utama bawaan OFF, profil umum saja)
-        type: boolean
-        default: false
       panel_dzawrt:
         description: Panel DzaWrt
         type: boolean
@@ -72,7 +68,6 @@ jobs:
           ADGUARD: '${{ inputs.adguard }}'
           JARVISWRT: '${{ inputs.jarviswrt }}'
           OPTIMASI_STARLINK: '${{ inputs.optimasi_starlink }}'
-          CONTROL_MANAGER: '${{ inputs.control_manager }}'
           PANEL_DZAWRT: '${{ inputs.panel_dzawrt }}'
         run: bash scripts/build-r5s.sh '${{ inputs.sumber }}' '${{ inputs.rootfs_mib }}' '${{ inputs.manajer_modem }}'
       - uses: actions/upload-artifact@v4
