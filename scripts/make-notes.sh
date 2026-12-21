@@ -31,7 +31,7 @@ Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
 ## Hasil build (isi terpilih)
 - Image sysupgrade NanoPi R5S (RK3568, target rockchip/armv8, profil friendlyarm_nanopi-r5s) dari ImageBuilder $NAMA $VERSI, partisi rootfs $MIB MiB.
 - Sumber/versi terpilih: $SUMBER-$VERSI (package DzaWrt format $PKGVER). Partisi rootfs terpilih: $MIB MiB.
-- Aplikasi terpilih: $TERPILIH. modemdata tertanam pada cabang 25 (dilewati di 23/24, tidak ada .ipk) (menu data modem LuCI), terpasang offline saat boot pertama.
+- Aplikasi terpilih: $TERPILIH. modemdata tertanam pada cabang 25 (dilewati di 24, tidak ada .ipk) (menu data modem LuCI), terpasang offline saat boot pertama.
 - Aplikasi tidak dipilih (tidak tertanam): $TIDAK.
 - Pilihan mentah workflow: \`$PILIHAN\`, manajer_modem=$MODEM.
 - Manajer modem terpilih: $MODEMNAMA saja, tidak dua-duanya. Package modem dasar USB QMI/MBIM/NCM/RNDIS/serial tertanam.
@@ -39,9 +39,9 @@ Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
 - Login LuCI pertama: http://192.168.1.1 — user \`root\`, password \`root\`. WAJIB ganti password root segera setelah login pertama.
 
 ## Update / isi
-- Pilihan workflow sama builder STB: sumber/versi, manajer modem (bawaan wwand), ukuran rootfs, dan centang nikki/openclash/tomato/adguard/dzaparental/jarviswrt (bawaan mati) + panel_dzawrt (bawaan hidup); modemdata selalu pada cabang 25, dilewati di 23/24.
-- Sumber bisa dipilih saat Run workflow: OpenWrt official (25.12.6 / 24.10.8) atau ImmortalWrt (25.12.2 / 24.10.7 / 23.05.7). Jangan campur upgrade antar sumber dengan simpan pengaturan; pindah sumber = pasang bersih.
-- Nikki/OpenClash/Tomato tersedia 23/24/25 (.ipk upstream cabang 23/24, .apk cabang 25; Nikki 23.05 v1.25.0, 24.10/25 v1.27.0). modemdata dan wwand hanya cabang 25; di 23/24 modemdata dilewati dan manajer modem ModemManager.
+- Pilihan workflow sama builder STB: sumber/versi, manajer modem (bawaan wwand), ukuran rootfs, dan centang nikki/openclash/tomato/adguard/dzaparental/jarviswrt (bawaan mati) + panel_dzawrt (bawaan hidup); modemdata selalu pada cabang 25, dilewati di 24.
+- Sumber bisa dipilih saat Run workflow: OpenWrt official (25.12.6 / 24.10.8) atau ImmortalWrt (25.12.2 / 24.10.7). Jangan campur upgrade antar sumber dengan simpan pengaturan; pindah sumber = pasang bersih.
+- Nikki/OpenClash/Tomato tersedia 24/25 (.ipk upstream cabang 24, .apk cabang 25; Nikki v1.27.0). modemdata dan wwand hanya cabang 25; di 24 modemdata dilewati dan manajer modem ModemManager.
 - Hostname Dza-Wrt, zona Asia/Jakarta, tema Material bila tersedia.
 
 ## Syarat dan langkah pasang (step by step)
@@ -57,7 +57,7 @@ Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
 ## Kelemahan / belum teruji
 - Belum terbukti boot di hardware R5S asli; build hijau bukan bukti boot.
 - Package ImmortalWrt memakai format cabang yang sama dari Builder Package ($PKGVER), bukan build khusus ImmortalWrt; dependensi bisa beda.
-- wwand hanya cabang 25 (.apk); cabang 23/24 pakai ModemManager. Modem belum teruji di hardware R5S asli.
+- wwand hanya cabang 25 (.apk); cabang 24 pakai ModemManager. Modem belum teruji di hardware R5S asli.
 - Nikki dan OpenClash jangan diaktifkan bersamaan (sama-sama transparent proxy, rebut DNS/TUN/route); aktifkan satu saja. Tomato autostart bawaan mati.
 - WiFi internal tidak ada di R5S; perlu AP terpisah atau dongle yang didukung.
 - Rootfs besar perlu perluasan partisi sesudah pasang eMMC bila mau memakai seluruh eMMC.

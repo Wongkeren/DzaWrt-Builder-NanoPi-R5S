@@ -2,10 +2,10 @@
 # Builder NanoPi R5S DzaWrt: ImageBuilder resmi OpenWrt / ImmortalWrt.
 # Pemakaian: bash scripts/build-r5s.sh [--dry-run] <sumber-versi> [ukuran-rootfs-MiB] [wwand|modemmanager] [pilihan=nilai ...]
 #   official-25.12.6 | official-24.10.8
-#   immortal-25.12.2 | immortal-24.10.7 | immortal-23.05.7
+#   immortal-25.12.2 | immortal-24.10.7
 # Pilihan aplikasi sama builder STB (env atau argumen kunci=nilai):
 #   NIKKI OPENCLASH TOMATO ADGUARD DZAPARENTAL JARVISWRT (bawaan false)
-#   PANEL_DZAWRT (bawaan true); modemdata tertanam pada cabang 25 (dilewati di 23/24, tidak ada .ipk).
+#   PANEL_DZAWRT (bawaan true); modemdata tertanam pada cabang 25 (dilewati di 24, tidak ada .ipk).
 # Nilai: true/false/on/off/1/0. --dry-run: cetak rencana pilihan +
 # package ImageBuilder, tanpa jaringan, tanpa build.
 set -euo pipefail
@@ -53,10 +53,9 @@ case "$PILIH" in
   official-24.10.8) SUMBER=official; VERSI=24.10.8; PREFIX=openwrt;    BASE=https://downloads.openwrt.org/releases;    PKGVER=24.10.8 ;;
   immortal-25.12.2) SUMBER=immortal; VERSI=25.12.2; PREFIX=immortalwrt; BASE=https://downloads.immortalwrt.org/releases; PKGVER=25.12.6 ;;
   immortal-24.10.7) SUMBER=immortal; VERSI=24.10.7; PREFIX=immortalwrt; BASE=https://downloads.immortalwrt.org/releases; PKGVER=24.10.8 ;;
-  immortal-23.05.7) SUMBER=immortal; VERSI=23.05.7; PREFIX=immortalwrt; BASE=https://downloads.immortalwrt.org/releases; PKGVER=23.05.6 ;;
   *) echo "Pilihan tidak dikenal: $PILIH"; exit 1 ;;
 esac
-# Nikki/OpenClash ada .ipk 23/24; wwand+modemdata hanya .apk 25.
+# Nikki/OpenClash ada .ipk 24, .apk 25; wwand+modemdata hanya .apk 25.
 case "$PKGVER" in
   25.*) ;;
   *)
@@ -101,13 +100,12 @@ if [ "$DRY_RUN" = 1 ]; then
 fi
 URL="$BASE/$VERSI/targets/rockchip/armv8"
 IB="$PREFIX-imagebuilder-$VERSI-rockchip-armv8.Linux-x86_64.tar.zst"
-[ "$PILIH" = immortal-23.05.7 ] && IB="$PREFIX-imagebuilder-$VERSI-rockchip-armv8.Linux-x86_64.tar.xz"
 mkdir -p .work; WORK="$(mktemp -d "$PWD/.work/build.XXXXXX")"; trap 'rm -rf "$WORK"' EXIT
 curl -fsSL -A 'DzaWrt-Builder/1.0' "$URL/sha256sums" -o "$WORK/sha256sums"
 grep -F " *$IB" "$WORK/sha256sums" > "$WORK/ib.sha256" || { echo "ImageBuilder $IB tidak ada di $URL"; exit 1; }
 curl -fL --retry 5 -A 'DzaWrt-Builder/1.0' "$URL/$IB" -o "$WORK/$IB"
 (cd "$WORK" && sha256sum -c ib.sha256)
-case "$IB" in *.tar.zst) tar --no-same-owner --zstd -xf "$WORK/$IB" -C "$WORK" ;; *) tar --no-same-owner -xf "$WORK/$IB" -C "$WORK" ;; esac
+tar --no-same-owner --zstd -xf "$WORK/$IB" -C "$WORK"
 IBDIR="$(find "$WORK" -maxdepth 1 -type d -name '*imagebuilder*' | head -1)"
 [ -n "$IBDIR" ] || { echo "Folder ImageBuilder tidak ditemukan"; exit 1; }
 # Overlay: uci-defaults DzaWrt + aplikasi/package terpilih tertanam.

@@ -6,7 +6,7 @@ on:
         description: Sumber dan versi
         type: choice
         default: official-25.12.6
-        options: [official-24.10.8, official-25.12.6, immortal-24.10.7, immortal-25.12.2, immortal-23.05.7]
+        options: [official-24.10.8, official-25.12.6, immortal-24.10.7, immortal-25.12.2]
       manajer_modem:
         description: Manajer modem (pilih satu; wwand hanya cabang 25)
         type: choice
@@ -18,15 +18,15 @@ on:
         default: '1024'
         options: ['512', '1024', '2048', '4096']
       nikki:
-        description: Nikki (23/24/25)
+        description: Nikki (24 .ipk, 25 .apk)
         type: boolean
         default: false
       openclash:
-        description: OpenClash (23/24/25)
+        description: OpenClash (24 .ipk, 25 .apk)
         type: boolean
         default: false
       tomato:
-        description: Tomato Tunnel + add-on xray
+        description: Tomato Tunnel + add-on xray (24 .ipk, 25 .apk)
         type: boolean
         default: false
       adguard:
