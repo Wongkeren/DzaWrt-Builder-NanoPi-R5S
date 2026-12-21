@@ -8,6 +8,31 @@ uci add_list system.ntp.server='id.pool.ntp.org'
 uci add_list system.ntp.server='0.openwrt.pool.ntp.org'
 uci commit system 2>/dev/null
 echo "DzaWrt" > /etc/banner
+# Hapus entri usb-modeswitch Huawei ME909s dan DW5821E (custom boot DzaWrt).
+if [ -f /etc/usb-mode.json ]; then
+  sed -i -e '/12d1:15c1/,+5d' /etc/usb-mode.json
+  sed -i -e '/413c:81d7/,+5d' /etc/usb-mode.json
+fi
 printf 'root\nroot\n' | passwd root >/dev/null 2>&1
 [ -d /www/luci-static/material ] && uci set luci.main.mediaurlbase='/luci-static/material' && uci commit luci
+# Tethering HP otomatis metric 20 zona wan. eth1 hanya dipakai bila
+# belum menjadi device WAN/LAN bawaan R5S, agar port kedua tidak bentrok.
+for DEV in usb0 eth1; do
+  if [ "$DEV" = eth1 ] && uci show network 2>/dev/null | grep -q "device='eth1'"; then
+    continue
+  fi
+  IF="tether_$DEV"
+  uci set network.$IF=interface
+  uci set network.$IF.proto='dhcp'
+  uci set network.$IF.device="$DEV"
+  uci set network.$IF.metric='20'
+done
+uci commit network 2>/dev/null
+for Z in $(uci show firewall 2>/dev/null | grep "=zone" | cut -d. -f2 | cut -d= -f1); do
+  if [ "$(uci -q get firewall.$Z.name)" = "wan" ]; then
+    uci add_list firewall.$Z.network='tether_usb0'
+    uci -q get network.tether_eth1 >/dev/null && uci add_list firewall.$Z.network='tether_eth1'
+  fi
+done
+uci commit firewall 2>/dev/null
 exit 0
