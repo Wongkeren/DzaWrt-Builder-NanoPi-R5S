@@ -160,8 +160,9 @@ check('dry-run pilihan dari env dihormati',
       and 'luci-app-nikki' in r.stdout)
 
 # --- Cabang 24: Nikki/OpenClash .ipk ikut, wwand gagal ---
-r = run(build + ['official-24.10.8', '1024', 'wwand'])
-check('cabang 24 wwand gagal jelas', r.returncode != 0 and 'wwand hanya' in r.stderr)
+r = run(build + ['--dry-run', 'official-24.10.8', '1024', 'wwand'])
+check('cabang 24 umum wwand otomatis modemmanager', r.returncode == 0
+      and 'otomatis pakai modemmanager' in r.stderr and 'modemmanager' in r.stdout)
 r = run(build + ['--dry-run', 'official-24.10.8', '1024', 'modemmanager', 'nikki=true', 'openclash=true'])
 check('cabang 24 nikki/openclash .ipk direncanakan',
       r.returncode == 0 and 'nikki_aarch64_generic-openwrt-24.10.tar.gz' in r.stdout
@@ -307,6 +308,12 @@ check('profil starlink ringan tanpa modem', r.returncode == 0
       and 'tailscale' in r.stdout and 'adguardhome' in r.stdout
       and 'kmod-usb-net-qmi-wwan' not in r.stdout
       and 'modemmanager' not in r.stdout and 'sms-tool' not in r.stdout)
-check('workflow profil umum/starlink', 'profil:' in wf and 'options: [umum, starlink]' in wf)
+check('starlink abaikan modem total', 'manajer modem: tanpa-modem' in r.stdout
+      and 'wwand' not in r.stdout.split('PACKAGES ImageBuilder:')[1].splitlines()[0])
+r2 = run(build + ['immortal-24.10.7', '1024', 'wwand', 'profil=starlink'])
+check('starlink wwand 24 immortal tidak gagal', r2.returncode == 0
+      and 'tanpa-modem' in r2.stdout and 'PERINGATAN: wwand' not in r2.stderr)
+check('workflow profil umum/starlink', 'profil:' in wf and 'options: [umum, starlink]' in wf
+      and 'profil starlink abaikan saja (skip' in wf)
 print(f'{sum(ok)}/{len(ok)} lulus')
 sys.exit(0 if all(ok) else 1)

@@ -33,7 +33,6 @@ done
 PILIH="${POS[0]:-official-25.12.6}"
 ROOTFS_MIB="${POS[1]:-1024}"
 MODEM="${POS[2]:-wwand}"
-case "$MODEM" in wwand|modemmanager) ;; *) echo "Manajer modem tidak dikenal: $MODEM"; exit 1;; esac
 bool() { # nama nilai -> on/off, gagal bila tidak dikenal
   case "$(printf '%s' "$2" | tr '[:upper:]' '[:lower:]')" in
     true|on|1|yes|ya) echo on ;;
@@ -55,6 +54,11 @@ if [ "$PROFIL" = starlink ]; then
   # Khusus Starlink ringan: isi tetap, modem tidak semua masuk.
   NIKKI=off; OPENCLASH=off; TOMATO=off; DZAPARENTAL=off
   ADGUARD=on; JARVISWRT=on; PANEL_DZAWRT=on; OPTIMASI_STARLINK=on
+  # Pilihan manajer modem diabaikan total (skip): nilai apa pun, termasuk
+  # wwand di cabang 24, tidak dipakai dan tidak menggagalkan build.
+  MODEM=tanpa-modem
+else
+  case "$MODEM" in wwand|modemmanager) ;; *) echo "Manajer modem tidak dikenal: $MODEM"; exit 1;; esac
 fi
 case "$PILIH" in
   official-25.12.6) SUMBER=official; VERSI=25.12.6; PREFIX=openwrt;    BASE=https://downloads.openwrt.org/releases;    PKGVER=25.12.6 ;;
