@@ -315,5 +315,17 @@ check('starlink wwand 24 immortal tidak gagal', r2.returncode == 0
       and 'tanpa-modem' in r2.stdout and 'PERINGATAN: wwand' not in r2.stderr)
 check('workflow profil umum/starlink', 'profil:' in wf and 'options: [umum, starlink]' in wf
       and 'profil starlink abaikan saja (skip' in wf)
+# TinyFM: mode executable dipaksa, tidak bergantung mode sumber
+# (checkout GitHub 644 semua; gerbang gagal 2026-12-21).
+_tiny = (root / 'scripts/inject-tinyfm.py').read_text()
+check('tinyfm mode executable dipaksa',
+      'EXECUTABLE' in _tiny and '0o755 if rel in EXECUTABLE' in _tiny
+      and 'path.stat().st_mode' not in _tiny)
+import tempfile
+with tempfile.TemporaryDirectory() as _td:
+    _r = run([sys.executable, str(root / 'scripts/inject-tinyfm.py'), _td])
+    check('tinyfm gerbang lulus overlay kosong', _r.returncode == 0
+          and os.access(pathlib.Path(_td) / 'etc/init.d/tinyfilemanager',
+                        os.X_OK))
 print(f'{sum(ok)}/{len(ok)} lulus')
 sys.exit(0 if all(ok) else 1)
