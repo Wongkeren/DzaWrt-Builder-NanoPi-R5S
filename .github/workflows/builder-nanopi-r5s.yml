@@ -6,7 +6,7 @@ on:
         description: Sumber dan versi
         type: choice
         default: official-25.12.6
-        options: [official-24.10.8, official-25.12.6, immortal-24.10.7, immortal-25.12.2, immortal-23.05.7]
+        options: [official-24.10.8, official-25.12.6, immortal-24.10.7, immortal-25.12.2]
       manajer_modem:
         description: Manajer modem (pilih satu; wwand hanya cabang 25)
         type: choice
@@ -18,15 +18,15 @@ on:
         default: '1024'
         options: ['512', '1024', '2048', '4096']
       nikki:
-        description: Nikki (23/24/25)
+        description: Nikki (24 .ipk, 25 .apk)
         type: boolean
         default: false
       openclash:
-        description: OpenClash (23/24/25)
+        description: OpenClash (24 .ipk, 25 .apk)
         type: boolean
         default: false
       tomato:
-        description: Tomato Tunnel + add-on xray
+        description: Tomato Tunnel + add-on xray (24 .ipk, 25 .apk)
         type: boolean
         default: false
       adguard:
@@ -39,6 +39,10 @@ on:
         default: false
       jarviswrt:
         description: JarvisWrt (saklar Remote bawaan OFF)
+        type: boolean
+        default: false
+      optimasi_starlink:
+        description: Optimasi Starlink (dibuat oleh DzaWrt, master OFF)
         type: boolean
         default: false
       panel_dzawrt:
@@ -62,6 +66,7 @@ jobs:
           ADGUARD: '${{ inputs.adguard }}'
           DZAPARENTAL: '${{ inputs.dzaparental }}'
           JARVISWRT: '${{ inputs.jarviswrt }}'
+          OPTIMASI_STARLINK: '${{ inputs.optimasi_starlink }}'
           PANEL_DZAWRT: '${{ inputs.panel_dzawrt }}'
         run: bash scripts/build-r5s.sh '${{ inputs.sumber }}' '${{ inputs.rootfs_mib }}' '${{ inputs.manajer_modem }}'
       - uses: actions/upload-artifact@v4
