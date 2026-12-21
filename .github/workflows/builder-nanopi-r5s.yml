@@ -2,13 +2,18 @@ name: Builder NanoPi R5S
 on:
   workflow_dispatch:
     inputs:
+      profil:
+        description: Profil build (umum = seperti biasa; starlink = ringan khusus Starlink)
+        type: choice
+        default: umum
+        options: [umum, starlink]
       sumber:
         description: Sumber dan versi
         type: choice
         default: official-25.12.6
         options: [official-24.10.8, official-25.12.6, immortal-24.10.7, immortal-25.12.2]
       manajer_modem:
-        description: Manajer modem (pilih satu; wwand hanya cabang 25)
+        description: Manajer modem profil umum (profil starlink tanpa modem; wwand hanya cabang 25)
         type: choice
         default: wwand
         options: [wwand, modemmanager]
@@ -60,6 +65,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Rakit image NanoPi R5S
         env:
+          PROFIL: '${{ inputs.profil }}'
           NIKKI: '${{ inputs.nikki }}'
           OPENCLASH: '${{ inputs.openclash }}'
           TOMATO: '${{ inputs.tomato }}'
@@ -71,9 +77,9 @@ jobs:
         run: bash scripts/build-r5s.sh '${{ inputs.sumber }}' '${{ inputs.rootfs_mib }}' '${{ inputs.manajer_modem }}'
       - uses: actions/upload-artifact@v4
         with:
-          name: 'nanopi-r5s-${{ inputs.sumber }}'
+          name: 'nanopi-r5s-${{ inputs.profil }}-${{ inputs.sumber }}'
           path: dist/*
           retention-days: 7
       - name: Release per sumber dan versi (Official/Immortal tidak saling mengganti)
         env: {GH_TOKEN: '${{ github.token }}'}
-        run: bash scripts/publish-latest.sh 'latest-nanopi-r5s-${{ inputs.sumber }}' 'NanoPi R5S ${{ inputs.sumber }} Terbaru' dist/notes.md 'nanopi-r5s-${{ inputs.sumber }}' dist/*.img.gz dist/SHA256SUMS.txt
+        run: bash scripts/publish-latest.sh 'latest-nanopi-r5s-${{ inputs.profil }}-${{ inputs.sumber }}' 'NanoPi R5S ${{ inputs.profil }} ${{ inputs.sumber }} Terbaru' dist/notes.md 'nanopi-r5s-${{ inputs.profil }}-${{ inputs.sumber }}' dist/*.img.gz dist/SHA256SUMS.txt
