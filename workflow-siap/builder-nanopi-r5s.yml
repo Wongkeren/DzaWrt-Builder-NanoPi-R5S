@@ -8,10 +8,10 @@ on:
         default: umum
         options: [umum, starlink]
       sumber:
-        description: Sumber dan versi
+        description: Sumber dan versi — Official patch terbaru terdeteksi otomatis saat Run (official-25.12.7 = patch terbaru saat ini; bila 25.12.8 rilis, otomatis memakai official-25.12.8 dan nama image/Release menyebut 25.12.8)
         type: choice
-        default: official-25.12
-        options: [official-24.10, official-25.12, immortal-24.10.7, immortal-25.12.2]
+        default: official-25.12.7
+        options: [official-24.10.8, official-25.12.7, immortal-24.10.7, immortal-25.12.2]
       manajer_modem:
         description: Manajer modem HANYA profil umum (wwand hanya 25; 24 otomatis ModemManager) — profil starlink abaikan saja (tidak dipakai, tidak menggagalkan build)
         type: choice
@@ -78,4 +78,7 @@ jobs:
           retention-days: 90
       - name: Publish release (previous releases are kept)
         env: {GH_TOKEN: '${{ github.token }}'}
-        run: bash scripts/publish-latest.sh 'nanopi-r5s-${{ inputs.profil }}-${{ inputs.sumber }}' 'NanoPi R5S ${{ inputs.profil }} ${{ inputs.sumber }}' dist/notes.md 'nanopi-r5s-${{ inputs.profil }}-${{ inputs.sumber }}' dist/*.img.gz dist/SHA256SUMS.txt
+        run: |
+          V="$(cat dist/version.txt)"
+          echo "Sumber+versi persis hasil deteksi otomatis: $V"
+          bash scripts/publish-latest.sh "nanopi-r5s-${{ inputs.profil }}-$V" "NanoPi R5S ${{ inputs.profil }} $V" dist/notes.md "nanopi-r5s-${{ inputs.profil }}-$V" dist/*.img.gz dist/SHA256SUMS.txt

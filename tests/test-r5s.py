@@ -43,7 +43,8 @@ for py in ['scripts/inject-packages.py', 'scripts/inject-apps.py']:
 # --- Workflow: pilihan sama builder STB ---
 wf = (root / 'workflow-siap/builder-nanopi-r5s.yml').read_text()
 for kata in ['sumber:', 'rootfs_mib:', 'manajer_modem:', 'workflow_dispatch',
-             'official-24.10', 'official-25.12', 'immortal-24.10.7',
+             'official-24.10.8', 'official-25.12.7', 'immortal-24.10.7',
+             'patch terbaru terdeteksi otomatis saat Run',
              'immortal-25.12.2', 'Nikki (24 .ipk, 25 .apk)',
              'OpenClash (24 .ipk, 25 .apk)',
              'publish-latest.sh']:
@@ -62,8 +63,9 @@ check('workflow panel_dzawrt boolean bawaan true',
                 wf, re.S) is not None)
 check('workflow env PANEL_DZAWRT diteruskan',
       "PANEL_DZAWRT: '${{ inputs.panel_dzawrt }}'" in wf)
-check('release terpisah per profil+sumber+versi',
-      "nanopi-r5s-${{ inputs.profil }}-${{ inputs.sumber }}" in wf
+check('release terpisah per profil+sumber+versi persis hasil deteksi',
+      'V="$(cat dist/version.txt)"' in wf
+      and 'nanopi-r5s-${{ inputs.profil }}-$V' in wf
       and "name: 'nanopi-r5s-${{ inputs.profil }}-${{ inputs.sumber }}'" in wf)
 try:
     import yaml
@@ -332,7 +334,8 @@ for nama, teks in [('README', readme), ('DESKRIPSI', deskripsi),
     check(f'{nama} tanpa cabang lama', lama not in teks and ('%d/24' % 23) not in teks)
 check('README hanya cabang 24 dan 25',
       'cabang 24 dan 25 saja' in readme
-      and 'official-24.10' in readme and 'immortal-25.12.2' in readme)
+      and 'official-24.10.8' in readme and 'official-25.12.7' in readme
+      and 'immortal-25.12.2' in readme)
 check('DESKRIPSI hanya cabang 24 dan 25',
       'cabang 24 dan 25 saja' in deskripsi
       and 'nikki/openclash (24 .ipk, 25 .apk)' in deskripsi)
@@ -510,6 +513,25 @@ check('install boot pertama timeout+stdin tertutup',
       and 'pidof rpcd' in _inj and 'pidof uhttpd' in _inj)
 check('ttyd enable saja di uci-defaults',
       'ttyd start' not in (root / 'files/etc/uci-defaults/99-dzawrt-r5s').read_text())
+
+# Simulasi patch lebih baru: dropdown official-25.12.7, listing resmi
+# sudah 25.12.8 -> dry-run memakai official 25.12.8 persis.
+import tempfile as _tf
+with _tf.TemporaryDirectory() as _td:
+    _listing = pathlib.Path(_td) / 'listing.html'
+    _listing.write_text('<a href="25.12.7/">x</a><a href="25.12.8/">x</a>')
+    _r = run(build + ['official-25.12.7', '1024', 'wwand'],
+             env={'DZAWRT_VERSION_LISTING_FILE': str(_listing),
+                  'DZAWRT_SKIP_VERIFY': '1'})
+    check('simulasi patch 25.12.8 terdeteksi dari dropdown 25.12.7',
+          _r.returncode == 0 and 'sumber: official 25.12.8' in _r.stdout)
+    _notes = run(['bash', str(root / 'scripts/make-notes.sh'), 'official',
+                  '25.12.8', '25.12.8', '1024', 'wwand',
+                  'profil=umum,nikki=off,openclash=off,tomato=off,adguard=off,jarviswrt=off,panel_dzawrt=on,optimasi_starlink=off,modemdata=selalu-25'])
+    check('notes simulasi menyebut 25.12.8 persis',
+          'OpenWrt Official 25.12.8' in _notes.stdout
+          and 'nanopi-r5s-umum-official-25.12.8' in _notes.stdout
+          and 'patch terbaru terdeteksi otomatis saat Run' in _notes.stdout)
 
 print(f'{sum(ok)}/{len(ok)} lulus')
 sys.exit(0 if all(ok) else 1)
