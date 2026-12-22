@@ -93,7 +93,8 @@ for p in $RAW; do
 done
 echo "== Profil: $PROFIL, sumber: $SUMBER $VERSI, rootfs ${ROOTFS_MIB} MiB, manajer modem: $([ "$PROFIL" = starlink ] && echo tanpa-modem || echo "$MODEM") (package DzaWrt format $PKGVER) =="
 AUTOFIX=off; [ "$PROFIL" = umum ] && [ "$MODEM" = wwand ] && AUTOFIX=on
-echo "== Pilihan aplikasi: $PILIHAN, wwan_autofix=$AUTOFIX =="
+MM_AUTOFIX=off; [ "$PROFIL" = umum ] && [ "$MODEM" = modemmanager ] && MM_AUTOFIX=on
+echo "== Pilihan aplikasi: $PILIHAN, wwan_autofix=$AUTOFIX, mm_autofix=$MM_AUTOFIX =="
 if [ "$DRY_RUN" = 1 ]; then
   echo "PACKAGES ImageBuilder: $PACKAGES"
   python3 scripts/inject-apps.py --dry-run $([ "$PROFIL" = starlink ] && echo --tanpa-modemdata) "$PKGVER" /tmp/dzawrt-overlay-dry "$APPS"
@@ -129,6 +130,16 @@ if [ "$PROFIL" = umum ] && [ "$MODEM" = wwand ]; then
   for f in "$OVERLAY"/root/wwand-packages/*.apk.b64; do base64 -d "$f" > "${f%.b64}"; rm "$f"; done
   ls "$OVERLAY"/root/wwand-packages/*.apk >/dev/null
 else rm -rf "$OVERLAY/root/wwand-packages"; fi
+if [ "$PROFIL" = umum ] && [ "$MODEM" = modemmanager ]; then
+  # Auto-fix ModemManager tertanam: modem USB adapter terdeteksi dan
+  # berjalan lewat port net QMI/MBIM/NCM, bukan jatuh ke PPP (ppp0).
+  # Profil starlink ringan tanpa modem tidak memasangnya.
+  cp -r scripts/mm-autofix/* "$OVERLAY/"
+  cp scripts/mm-autofix-setup.sh "$OVERLAY/etc/uci-defaults/97-dzawrt-mm-autofix"
+  chmod 755 "$OVERLAY/usr/sbin/dzawrt-mm-autofix" "$OVERLAY/usr/sbin/dzawrt-mm-usbmode" \
+    "$OVERLAY/etc/init.d/dzawrt-mm-autofix" \
+    "$OVERLAY/etc/hotplug.d/usb/99-dzawrt-mm" "$OVERLAY/etc/uci-defaults/97-dzawrt-mm-autofix"
+fi
 echo "== Rakit image friendlyarm_nanopi-r5s, rootfs ${ROOTFS_MIB} MiB =="
 echo "PACKAGES ImageBuilder: $PACKAGES"
 make -C "$IBDIR" image PROFILE=friendlyarm_nanopi-r5s \
