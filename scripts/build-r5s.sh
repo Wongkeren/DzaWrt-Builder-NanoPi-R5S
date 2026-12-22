@@ -92,7 +92,8 @@ for p in $RAW; do
   SUDAH[$p]=1; PACKAGES="${PACKAGES:+$PACKAGES }$p"
 done
 echo "== Profil: $PROFIL, sumber: $SUMBER $VERSI, rootfs ${ROOTFS_MIB} MiB, manajer modem: $([ "$PROFIL" = starlink ] && echo tanpa-modem || echo "$MODEM") (package DzaWrt format $PKGVER) =="
-echo "== Pilihan aplikasi: $PILIHAN =="
+AUTOFIX=off; [ "$PROFIL" = umum ] && [ "$MODEM" = wwand ] && AUTOFIX=on
+echo "== Pilihan aplikasi: $PILIHAN, wwan_autofix=$AUTOFIX =="
 if [ "$DRY_RUN" = 1 ]; then
   echo "PACKAGES ImageBuilder: $PACKAGES"
   python3 scripts/inject-apps.py --dry-run $([ "$PROFIL" = starlink ] && echo --tanpa-modemdata) "$PKGVER" /tmp/dzawrt-overlay-dry "$APPS"
@@ -117,6 +118,13 @@ python3 scripts/inject-apps.py $([ "$PROFIL" = starlink ] && echo --tanpa-modemd
 python3 scripts/inject-tinyfm.py "$OVERLAY"
 if [ "$PROFIL" = umum ] && [ "$MODEM" = wwand ]; then
   cp scripts/wwand-firstboot.sh "$OVERLAY/etc/uci-defaults/98-dzawrt-wwand"; chmod +x "$OVERLAY/etc/uci-defaults/98-dzawrt-wwand"
+  # Auto-fix wwand panel DzaWrt tertanam dan aktif sendiri saat boot
+  # pertama (termasuk bila panel dimatikan); starlink/ModemManager tidak.
+  cp -r scripts/wwan-autofix/* "$OVERLAY/"
+  cp scripts/wwan-autofix-setup.sh "$OVERLAY/etc/uci-defaults/97-dzawrt-wwan-autofix"
+  chmod 755 "$OVERLAY/usr/sbin/dzawrt-wwan-autofix" "$OVERLAY/usr/sbin/dzawrt-wwan-usbmode" \
+    "$OVERLAY/usr/sbin/dzawrt-wwan-tool" "$OVERLAY/etc/init.d/dzawrt-wwan-autofix" \
+    "$OVERLAY/etc/hotplug.d/usb/99-dzawrt-wwan" "$OVERLAY/etc/uci-defaults/97-dzawrt-wwan-autofix"
   # Di repo wwand berupa teks base64 (*.apk.b64); decode ke overlay.
   for f in "$OVERLAY"/root/wwand-packages/*.apk.b64; do base64 -d "$f" > "${f%.b64}"; rm "$f"; done
   ls "$OVERLAY"/root/wwand-packages/*.apk >/dev/null

@@ -4,7 +4,7 @@
 set -euo pipefail
 SUMBER="$1"; VERSI="$2"; PKGVER="$3"; MIB="$4"; MODEM="${5:-wwand}"
 PILIHAN="${6:-nikki=off,openclash=off,tomato=off,adguard=off,jarviswrt=off,panel_dzawrt=on,optimasi_starlink=off,modemdata=selalu}"
-if [ "$MODEM" = wwand ]; then MODEMNAMA="wwand (tertanam offline, cabang 25)"; else MODEMNAMA="ModemManager"; fi
+if [ "$MODEM" = wwand ]; then MODEMNAMA="wwand (tertanam offline, cabang 25, auto-fix USB path dan usb-mode cleaner aktif sendiri pada profil umum)"; else MODEMNAMA="ModemManager"; fi
 if [ "$SUMBER" = official ]; then NAMA="OpenWrt Official"; else NAMA="ImmortalWrt"; fi
 nilai() { printf '%s' "$PILIHAN" | tr ',' '\n' | sed -n "s/^$1=//p" | head -1; }
 TERPILIH=""; TIDAK=""

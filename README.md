@@ -21,6 +21,7 @@ Builder firmware NanoPi R5S cabang 24 dan 25 saja, dengan pilihan workflow yang 
 | `panel_dzawrt` | Panel DzaWrt | hidup |
 
 - **modemdata tertanam pada cabang 25 (dilewati di 24, tidak ada .ipk)** (menu data modem LuCI, salinan vendor `files/root/dzawrt-apps-vendor/`), tanpa centang.
+- **wwand auto-fix tertanam**: profil umum + manajer modem `wwand` menanam auto-fix panel DzaWrt (`dzawrt-wwan-autofix`, hotplug USB/usbmisc/net, init boot `S99`, usb-mode cleaner) dan mengaktifkannya sendiri saat boot pertama, termasuk bila panel dimatikan. Profil starlink ringan dan pilihan `modemmanager` tidak memasangnya. Entri Huawei ME909s `12d1:15c1` dan Dell DW5821e `413c:81d7` juga dibuang dari `usb-mode.json` saat boot pertama.
 - Nikki/OpenClash/Tomato tersedia 24/25 (`.ipk` upstream terpaku SHA256 cabang 24, `.apk` cabang 25; Nikki v1.27.0). modemdata dan wwand hanya cabang 25; di 24 modemdata dilewati dan wwand otomatis diganti ModemManager (profil umum); profil starlink tanpa modem sama sekali, pilihan manajer modem diabaikan total.
 - Aplikasi terpilih diunduh upstream terpaku SHA256, ditanam di overlay `/root/dzawrt-apps`, dan terpasang offline saat boot pertama; package panel/JarvisWrt/Optimasi Starlink dari Builder Package per format (`.ipk` 24, `.apk` 25) di `/root/dzawrt-packages`. Semua centang package mati = tidak unduh package.
 - Dependensi resmi per aplikasi ditanam via ImageBuilder, sama daftar builder STB.
