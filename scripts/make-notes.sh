@@ -25,7 +25,7 @@ PROFIL="$(nilai profil)"; [ -n "$PROFIL" ] || PROFIL=umum
 cat <<EOF
 ## Download
 
-[Download image NanoPi R5S $PROFIL $NAMA $VERSI di Release ini](https://github.com/Wongkeren/DzaWrt-Builder-NanoPi-R5S/releases/tag/latest-nanopi-r5s-$PROFIL-$SUMBER-$VERSI)
+[Download image NanoPi R5S $PROFIL $NAMA $VERSI di Release ini](https://github.com/Wongkeren/DzaWrt-Builder-NanoPi-R5S/releases/tag/nanopi-r5s-$PROFIL-$SUMBER-$VERSI)
 
 # NanoPi R5S Terbaru — $NAMA $VERSI
 
@@ -35,7 +35,7 @@ Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
 - Image sysupgrade NanoPi R5S (RK3568, target rockchip/armv8, profil friendlyarm_nanopi-r5s) dari ImageBuilder $NAMA $VERSI, partisi rootfs $MIB MiB.
 - Sumber/versi terpilih: $SUMBER-$VERSI (package DzaWrt format $PKGVER). Partisi rootfs terpilih: $MIB MiB.
 - Profil build: **$PROFIL**. Nama file image: \`dzawrt-nanopi-r5s-${PROFIL}-${SUMBER}-${VERSI}...-sysupgrade.img.gz\` (dibedakan per profil+sumber+versi agar unduhan tidak sama namanya).
-- Release build ini: \`latest-nanopi-r5s-$PROFIL-$SUMBER-$VERSI\`. Release terpisah per profil+sumber+versi: Starlink tidak menghapus Umum, Official tidak menghapus ImmortalWrt; hanya profil+sumber+versi yang sama yang mengganti Release-nya.
+- Tiap run menerbitkan Release baru bertag unik per profil+sumber+versi (nanopi-r5s-$PROFIL-$SUMBER-$VERSI-tanggal-run); Release lama tetap tersimpan di GitHub dan tidak dihapus.
 - Aplikasi terpilih: $TERPILIH. $([ "$PROFIL" = starlink ] && echo "Profil Starlink ringan: Optimasi Starlink + AdGuard Home + JarvisWrt/Tailscale + Panel DzaWrt saja; package/manajer modem dan modemdata tidak masuk." || echo "modemdata tertanam pada cabang 25 (dilewati di 24, tidak ada .ipk), terpasang offline saat boot pertama.")
 - Aplikasi tidak dipilih (tidak tertanam): $TIDAK.
 - Pilihan mentah workflow: \`$PILIHAN\`, manajer_modem=$MODEM.
