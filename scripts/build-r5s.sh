@@ -89,6 +89,8 @@ daftar() { # pasangan nama=nilai... -> nama yang on, koma; '-' bila kosong
 APPS="$(daftar "nikki=$NIKKI" "openclash=$OPENCLASH" "tomato=$TOMATO" "adguard=$ADGUARD")"
 PKGS="$(daftar "panel_dzawrt=$PANEL_DZAWRT" "jarviswrt=$JARVISWRT" "optimasi_starlink=$OPTIMASI_STARLINK")"
 DEPS=""; [ "$PROFIL" = umum ] && DEPS="sms-tool" # modemdata profil umum
+# Profil starlink tetap bisa tethering HP USB (RNDIS/CDC-Ether).
+[ "$PROFIL" = starlink ] && DEPS="$DEPS kmod-usb-net-rndis kmod-usb-net-cdc-ether"
 [ "$NIKKI" = on ] && DEPS="$DEPS ip-full kmod-dummy kmod-inet-diag kmod-nft-socket kmod-nft-tproxy kmod-tun yq"
 [ "$OPENCLASH" = on ] && DEPS="$DEPS bash ip-full kmod-tun kmod-nft-tproxy kmod-inet-diag luci-compat ruby ruby-yaml unzip"
 [ "$TOMATO" = on ] && DEPS="$DEPS kmod-tun ip-full"
