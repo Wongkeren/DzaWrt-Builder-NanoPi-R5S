@@ -81,7 +81,14 @@ DEPS=""; [ "$PROFIL" = umum ] && DEPS="sms-tool" # modemdata profil umum
 [ "$NIKKI" = on ] && DEPS="$DEPS ip-full kmod-dummy kmod-inet-diag kmod-nft-socket kmod-nft-tproxy kmod-tun yq"
 [ "$OPENCLASH" = on ] && DEPS="$DEPS bash ip-full kmod-tun kmod-nft-tproxy kmod-inet-diag luci-compat ruby ruby-yaml unzip"
 [ "$TOMATO" = on ] && DEPS="$DEPS kmod-tun ip-full"
-[ "$ADGUARD" = on ] && DEPS="$DEPS adguardhome luci-app-adguardhome"
+# LuCI AdGuard resmi hanya ada di feed cabang 25; cabang 24 memakai
+# LuCI AdGuard Home 24 buatan DzaWrt 1.0.2-r1 tertanam vendor .ipk.
+if [ "$ADGUARD" = on ]; then
+  case "$PKGVER" in
+    25.*) DEPS="$DEPS adguardhome luci-app-adguardhome" ;;
+    *) DEPS="$DEPS adguardhome" ;;
+  esac
+fi
 [ "$OPTIMASI_STARLINK" = on ] && DEPS="$DEPS sqm-scripts kmod-sched-cake"
 [ "$JARVISWRT" = on ] && DEPS="$DEPS tailscale"
 MODEMPKG=""; [ "$PROFIL" = umum ] && MODEMPKG="$(bash scripts/modem-packages.sh "$MODEM")"

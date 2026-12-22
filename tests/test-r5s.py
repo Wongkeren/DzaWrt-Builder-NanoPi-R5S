@@ -338,6 +338,28 @@ check('profil starlink ringan tanpa modem', r.returncode == 0
       and 'modemmanager' not in r.stdout and 'sms-tool' not in r.stdout)
 check('starlink abaikan modem total', 'manajer modem: tanpa-modem' in r.stdout
       and 'wwand' not in r.stdout.split('PACKAGES ImageBuilder:')[1].splitlines()[0])
+# AdGuard cabang 24: feed resmi tidak punya luci-app-adguardhome, jadi
+# PACKAGES hanya inti adguardhome + LuCI DzaWrt 1.0.2-r1 vendor tertanam.
+r24 = run(build + ['official-24.10.8', '2048', 'wwand', 'profil=starlink'])
+_pk24 = next((l for l in r24.stdout.splitlines()
+              if l.startswith('PACKAGES')), '')
+check('adguard 24 starlink: inti saja di PACKAGES, tanpa luci resmi',
+      r24.returncode == 0 and 'adguardhome' in _pk24.split()
+      and 'luci-app-adguardhome' not in _pk24.split())
+check('adguard 24: LuCI DzaWrt 1.0.2-r1 vendor direncanakan',
+      'luci-app-adguardhome_1.0.2-r1_all.ipk' in r24.stdout
+      and '3aaccaff475d5db5c0d5c27e5e8243e9790282a3f6b553b695365d7cff09025c'
+      in r24.stdout)
+r25 = run(build + ['official-25.12.6', '2048', 'wwand', 'profil=starlink'])
+_pk25 = next((l for l in r25.stdout.splitlines()
+              if l.startswith('PACKAGES')), '')
+check('adguard 25 starlink: luci resmi tetap di PACKAGES',
+      r25.returncode == 0 and 'luci-app-adguardhome' in _pk25.split()
+      and 'luci-app-adguardhome_1.0.2-r1_all.ipk' not in r25.stdout)
+roff = run(build + ['official-24.10.8', '1024', 'modemmanager'])
+check('adguard off 24 bersih', roff.returncode == 0
+      and 'adguardhome' not in roff.stdout
+      and 'luci-app-adguardhome_1.0.2-r1_all.ipk' not in roff.stdout)
 r2 = run(build + ['immortal-24.10.7', '1024', 'wwand', 'profil=starlink'])
 check('starlink wwand 24 immortal tidak gagal', r2.returncode == 0
       and 'tanpa-modem' in r2.stdout and 'PERINGATAN: wwand' not in r2.stderr)

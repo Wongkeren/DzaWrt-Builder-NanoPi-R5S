@@ -15,7 +15,7 @@ Builder firmware NanoPi R5S cabang 24 dan 25 saja, dengan pilihan workflow yang 
 | `nikki` | Nikki + core mihomo-meta (24 .ipk, 25 .apk) | mati |
 | `openclash` | OpenClash + core clash_meta (24 .ipk, 25 .apk) | mati |
 | `tomato` | Tomato Tunnel + tambahan xray (24 .ipk, 25 .apk) | mati |
-| `adguard` | AdGuard Home (package ImageBuilder `adguardhome` + `luci-app-adguardhome`) | mati |
+| `adguard` | AdGuard Home (inti `adguardhome` ImageBuilder; LuCI resmi cabang 25, cabang 24 LuCI AdGuard Home 24 buatan DzaWrt 1.0.2-r1 tertanam) | mati |
 | `jarviswrt` | JarvisWrt remote (saklar Remote bawaan OFF) | mati |
 | `optimasi_starlink` | Optimasi Starlink (dibuat oleh DzaWrt, saklar utama OFF) | mati |
 | `panel_dzawrt` | Panel DzaWrt | hidup |

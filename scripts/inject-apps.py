@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tanam aplikasi pilihan ke overlay NanoPi R5S; unduhan terpaku SHA256.
 Pemakaian: inject-apps.py [--dry-run] [--tanpa-modemdata] <pkgver> <overlay> [daftar]
-AdGuard via package ImageBuilder, di sini hanya uci-defaults-nya; modemdata .apk 25 saja.
+AdGuard: inti via package ImageBuilder; LuCI resmi cabang 25, cabang 24 LuCI
+AdGuard Home 24 buatan DzaWrt 1.0.2-r1 vendor .ipk tertanam; modemdata .apk 25 saja.
 """
 import base64, hashlib, io, os, pathlib, shutil, sys, tarfile
 import urllib.request
@@ -67,6 +68,11 @@ MODEMDATA = [
      '9842b779b2218d6a73dde70bbd4569d98fc3047ba139c951b8c374edc93d8132'),
 ]
 VENDOR = pathlib.Path(__file__).resolve().parents[1] / 'files/root/dzawrt-apps-vendor'
+# LuCI AdGuard Home 24 buatan DzaWrt (repo LuCI-AdGuardHome-24) 1.0.2-r1:
+# feed resmi 24 tidak punya luci-app-adguardhome, jadi .ipk vendor
+# base64 di repo, SHA256 terpaku, terpasang offline saat boot pertama.
+ADGUARD_LUCI_24 = ('luci-app-adguardhome_1.0.2-r1_all.ipk',
+                   '3aaccaff475d5db5c0d5c27e5e8243e9790282a3f6b553b695365d7cff09025c')
 
 INSTALL = '''#!/bin/sh
 # Pasang aplikasi tertanam offline; gagal tidak menggagalkan boot.
@@ -180,9 +186,13 @@ def main(argv):
     for name, sha in modemdata:
         print(f'{"RENCANA salin" if dry else "Salin"} [modemdata] {name} '
               f'sha256={sha} dari files/root/dzawrt-apps-vendor/')
-    if 'adguard' in picked:
+    if 'adguard' in picked and version.startswith('25.'):
         print('AdGuard: package ImageBuilder adguardhome + '
-              'luci-app-adguardhome + uci-defaults 97-dzawrt-adguard')
+              'luci-app-adguardhome resmi + uci-defaults 97-dzawrt-adguard')
+    elif 'adguard' in picked:
+        print('AdGuard: package ImageBuilder adguardhome + LuCI AdGuard '
+              f'Home 24 DzaWrt {ADGUARD_LUCI_24[0]} vendor tertanam '
+              f'sha256={ADGUARD_LUCI_24[1]} + uci-defaults 97-dzawrt-adguard')
     if dry:
         print('Dry-run: tanpa jaringan, tidak ada berkas ditulis.')
         return 0
@@ -221,6 +231,18 @@ def main(argv):
                              f'({digest} != {sha}); build berhenti.')
         (dest / name).write_bytes(data)
         print(f'modemdata tertanam: {name} sha256={digest}')
+    if 'adguard' in picked and not version.startswith('25.'):
+        name, sha = ADGUARD_LUCI_24
+        src = VENDOR / (name + '.b64')
+        if not src.is_file():
+            raise SystemExit(f'GAGAL: vendor LuCI AdGuard Home 24 tidak ada: {src}')
+        data = base64.b64decode(''.join(src.read_text().split()), validate=True)
+        digest = hashlib.sha256(data).hexdigest()
+        if digest != sha:
+            raise SystemExit(f'GAGAL: SHA256 vendor {name} tidak cocok '
+                             f'({digest} != {sha}); build berhenti.')
+        (dest / name).write_bytes(data)
+        print(f'LuCI AdGuard Home 24 DzaWrt tertanam: {name} sha256={digest}')
     shutil.rmtree(overlay / 'root/dzawrt-apps-vendor', ignore_errors=True)
     defaults = overlay / 'etc/uci-defaults'
     defaults.mkdir(parents=True, exist_ok=True)

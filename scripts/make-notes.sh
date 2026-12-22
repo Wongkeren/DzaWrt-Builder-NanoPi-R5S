@@ -40,7 +40,7 @@ Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
 - Aplikasi tidak dipilih (tidak tertanam): $TIDAK.
 - Pilihan mentah workflow: \`$PILIHAN\`, manajer_modem=$MODEM.
 - $([ "$PROFIL" = starlink ] && echo "Tanpa manajer/package modem: dish Starlink colok LAN ke port WAN R5S, WAN DHCP bawaan." || echo "Manajer modem terpilih: $MODEMNAMA saja, tidak dua-duanya. Package modem dasar USB QMI/MBIM/NCM/Huawei-NCM/CDC-Ether/RNDIS/subset/EEM/Sierra/HSO, serial/ACM, uqmi/umbim, luci-proto-qmi/mbim/ncm, MHI PCIe tertanam. Adapter mandiri LAN-to-LAN: colok LAN modem ke port WAN R5S, WAN DHCP bawaan; tethering HP USB DHCP metric 20. Belum teruji di semua modem/adapter asli.")
-- Aplikasi/package terpilih tertanam di /root/dzawrt-apps dan /root/dzawrt-packages, terpasang sendiri offline saat boot pertama (unduhan upstream terpaku SHA256; package DzaWrt dari Builder Package bila release tersedia saat build). AdGuard Home bila terpilih adalah package ImageBuilder adguardhome + luci-app-adguardhome.
+- Aplikasi/package terpilih tertanam di /root/dzawrt-apps dan /root/dzawrt-packages, terpasang sendiri offline saat boot pertama (unduhan upstream terpaku SHA256; package DzaWrt dari Builder Package bila release tersedia saat build). AdGuard Home bila terpilih: inti package ImageBuilder adguardhome; LuCI cabang 25 luci-app-adguardhome resmi, cabang 24 LuCI AdGuard Home 24 buatan DzaWrt 1.0.2-r1 tertanam vendor dan terpasang offline saat boot pertama (feed resmi 24 tidak menyediakan LuCI-nya).
 - Login LuCI pertama: http://192.168.1.1 — user \`root\`, password \`root\`. WAJIB ganti password root segera setelah login pertama.
 
 ## Update / isi
