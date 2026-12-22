@@ -24,7 +24,7 @@ for a in "$@"; do
     *) POS+=("$a") ;;
   esac
 done
-PILIH="${POS[0]:-official-25.12.7}"
+PILIH="${POS[0]:-official-25.12}"
 ROOTFS_MIB="${POS[1]:-1024}"
 MODEM="${POS[2]:-wwand}"
 bool() { # nama nilai -> on/off, gagal bila tidak dikenal
@@ -52,11 +52,22 @@ if [ "$PROFIL" = starlink ]; then
 else
   case "$MODEM" in wwand|modemmanager) ;; *) echo "Manajer modem tidak dikenal: $MODEM"; exit 1;; esac
 fi
+# Pilihan cabang (official-25.12 / official-24.10) mendeteksi patch stabil
+# terbaru yang ImageBuilder-nya benar tersedia; gagal deteksi = terpaku.
+# Pilihan patch persis (official-25.12.7) tetap diterima apa adanya.
+resolve_ver() { # cabang terpaku
+  if [ "$DRY_RUN" = 1 ]; then echo "$2";
+  else python3 scripts/resolve-openwrt-version.py "$1" "$2" imagebuilder rockchip-armv8; fi
+}
 case "$PILIH" in
-  official-25.12.7) SUMBER=official; VERSI=25.12.7; PREFIX=openwrt;    BASE=https://downloads.openwrt.org/releases;    PKGVER=25.12.7 ;;
-  official-24.10.8) SUMBER=official; VERSI=24.10.8; PREFIX=openwrt;    BASE=https://downloads.openwrt.org/releases;    PKGVER=24.10.8 ;;
-  immortal-25.12.2) SUMBER=immortal; VERSI=25.12.2; PREFIX=immortalwrt; BASE=https://downloads.immortalwrt.org/releases; PKGVER=25.12.7 ;;
-  immortal-24.10.7) SUMBER=immortal; VERSI=24.10.7; PREFIX=immortalwrt; BASE=https://downloads.immortalwrt.org/releases; PKGVER=24.10.8 ;;
+  official-25.12|official-25.12.*) SUMBER=official; PREFIX=openwrt; BASE=https://downloads.openwrt.org/releases
+    if [ "$PILIH" = official-25.12 ]; then VERSI="$(resolve_ver 25.12 25.12.7)"; else VERSI="${PILIH#official-}"; fi
+    PKGVER="$VERSI" ;;
+  official-24.10|official-24.10.*) SUMBER=official; PREFIX=openwrt; BASE=https://downloads.openwrt.org/releases
+    if [ "$PILIH" = official-24.10 ]; then VERSI="$(resolve_ver 24.10 24.10.8)"; else VERSI="${PILIH#official-}"; fi
+    PKGVER="$VERSI" ;;
+  immortal-25.12.2) SUMBER=immortal; VERSI=25.12.2; PREFIX=immortalwrt; BASE=https://downloads.immortalwrt.org/releases; PKGVER="$(resolve_ver 25.12 25.12.7)" ;;
+  immortal-24.10.7) SUMBER=immortal; VERSI=24.10.7; PREFIX=immortalwrt; BASE=https://downloads.immortalwrt.org/releases; PKGVER="$(resolve_ver 24.10 24.10.8)" ;;
   *) echo "Pilihan tidak dikenal: $PILIH"; exit 1 ;;
 esac
 # Nikki/OpenClash ada .ipk 24, .apk 25; wwand+modemdata hanya .apk 25.

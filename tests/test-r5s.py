@@ -43,7 +43,7 @@ for py in ['scripts/inject-packages.py', 'scripts/inject-apps.py']:
 # --- Workflow: pilihan sama builder STB ---
 wf = (root / 'workflow-siap/builder-nanopi-r5s.yml').read_text()
 for kata in ['sumber:', 'rootfs_mib:', 'manajer_modem:', 'workflow_dispatch',
-             'official-24.10.8', 'official-25.12.7', 'immortal-24.10.7',
+             'official-24.10', 'official-25.12', 'immortal-24.10.7',
              'immortal-25.12.2', 'Nikki (24 .ipk, 25 .apk)',
              'OpenClash (24 .ipk, 25 .apk)',
              'publish-latest.sh']:
@@ -332,7 +332,7 @@ for nama, teks in [('README', readme), ('DESKRIPSI', deskripsi),
     check(f'{nama} tanpa cabang lama', lama not in teks and ('%d/24' % 23) not in teks)
 check('README hanya cabang 24 dan 25',
       'cabang 24 dan 25 saja' in readme
-      and 'official-24.10.8' in readme and 'immortal-25.12.2' in readme)
+      and 'official-24.10' in readme and 'immortal-25.12.2' in readme)
 check('DESKRIPSI hanya cabang 24 dan 25',
       'cabang 24 dan 25 saja' in deskripsi
       and 'nikki/openclash (24 .ipk, 25 .apk)' in deskripsi)
