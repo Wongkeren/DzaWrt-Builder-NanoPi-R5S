@@ -71,6 +71,10 @@ Pembersihannya generik berdasarkan pola `"config": 0`, bukan hanya daftar di ata
 - Dependensi resmi per aplikasi ditanam via ImageBuilder, sama daftar builder STB.
 - Login LuCI pertama: user `root`, password `root` di http://192.168.1.1 — **WAJIB ganti password root segera** setelah login pertama.
 
+## Nama kernel dan branding DzaWrt
+
+Penjelasan untuk pemula: versi kernel pada `uname -r` adalah versi kernel sebenarnya (utsrelease) dari ImageBuilder OpenWrt Official/ImmortalWrt, bukan label bebas. Versi itu terikat ke folder modul `/lib/modules/<versi-kernel>`, vermagic setiap modul `.ko`, dan dependensi package kmod dari feed sumber yang sama. Menambah atau mengganti akhiran menjadi `-dzawrt` hanya dengan mengganti nama folder/file akan membuat kernel tidak menemukan modulnya dan modul ditolak karena vermagic tidak cocok. Nama itu hanya bisa diganti dengan aman bila kernel di-compile sendiri dari source dengan `CONFIG_LOCALVERSION=-dzawrt` lalu semua modul dan package kmod dibangun ulang mengikuti kernel baru itu; builder ini memakai ImageBuilder upstream siap pakai, jadi versi kernel upstream dipertahankan apa adanya agar boot, modem, dan sysupgrade tetap aman. Branding DzaWrt tampil di tempat yang aman: nama file image `dzawrt-nanopi-r5s-...`, hostname `Dza-Wrt`, banner `DzaWrt`, panel DzaWrt, dan catatan Release.
+
 ## Keahlian
 - Firmware OpenWrt kustom untuk board Rockchip dan STB Amlogic.
 - Package panel, optimasi Starlink, dan remote OpenWrt.

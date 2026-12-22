@@ -47,6 +47,7 @@ Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
 - Pilihan profil: umum seperti biasa, atau starlink ringan (isi tetap Optimasi Starlink + AdGuard Home + JarvisWrt/Tailscale + Panel DzaWrt, tanpa modem). Profil umum: sumber/versi, manajer modem, rootfs, centang aplikasi; modemdata cabang 25.
 - Sumber bisa dipilih saat Run workflow: OpenWrt Official (25.12.6 / 24.10.8) atau ImmortalWrt (25.12.2 / 24.10.7). Jangan campur upgrade antar sumber dengan simpan pengaturan; pindah sumber = pasang bersih.
 - Nikki/OpenClash/Tomato tersedia 24/25 (.ipk upstream cabang 24, .apk cabang 25; Nikki v1.27.0). modemdata dan wwand hanya cabang 25; di 24 modemdata dilewati dan manajer modem ModemManager.
+- Nama kernel: versi pada uname -r adalah versi kernel upstream sebenarnya dan terikat ke folder modul serta vermagic, jadi tidak diganti menjadi -dzawrt agar modul modem dan sysupgrade tetap aman. Branding DzaWrt tampil pada nama file image, hostname Dza-Wrt, banner, panel, dan catatan Release ini.
 - Hostname Dza-Wrt, zona Asia/Jakarta, NTP Indonesia, banner DzaWrt, modeswitch Huawei ME909s/DW5821E dihapus, tema Material, tethering HP usb0/eth1 metric 20 zona wan (eth1 hanya bila belum dipakai port bawaan), login root/root wajib diganti.
 
 ## Syarat dan langkah pasang (langkah demi langkah)
