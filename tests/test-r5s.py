@@ -103,7 +103,7 @@ check('dry-run bawaan modemdata selalu + panel saja',
       and 'nikki=off' in r.stdout and 'dzawrt' in r.stdout)
 check('dry-run bawaan deps modemdata, tanpa deps aplikasi mati',
       'sms-tool' in r.stdout and 'adguardhome' not in r.stdout
-      and 'ruby-yaml' not in r.stdout and 'yq' not in r.stdout.split())
+      and 'ruby-yaml' not in r.stdout)
 check('dry-run tanpa jaringan dinyatakan', 'tanpa jaringan' in r.stdout)
 
 r = run(build + ['official-25.12.6', '2048', 'modemmanager',
@@ -133,9 +133,7 @@ for dep in ['yq', 'kmod-dummy', 'kmod-nft-socket', 'ruby-yaml',
             'modemmanager']:
     check(f'deps ImageBuilder semua on: {dep}', dep in pkgs_line.split())
 check('deps khusus aplikasi terhapus tidak masuk',
-      not ({'px5g', 'iptables-mod-filter', 'coreutils-sha256sum',
-            'ip6tables-nft', 'libustream-mbedtls'}
-           & set(pkgs_line.split())))
+      not ({'px5g', 'libustream-mbedtls'} & set(pkgs_line.split())))
 check('https-dns-proxy tidak ada di rencana package',
       'https-dns-proxy' not in pkgs_line.split())
 check('deps tanpa duplikat',
@@ -406,5 +404,24 @@ with tempfile.TemporaryDirectory() as _td:
     check('tinyfm gerbang lulus overlay kosong', _r.returncode == 0
           and os.access(pathlib.Path(_td) / 'etc/init.d/tinyfilemanager',
                         os.X_OK))
+
+# Paritas package dengan builder STB HG680P: package aplikasi/utilitas
+# bersama wajib ada di semua profil dan cabang; yang boleh berbeda hanya
+# package sistem/perangkat. https-dns-proxy dan filter lama tidak masuk.
+PARITAS = "luci luci-theme-material ttyd luci-app-ttyd luci-app-attendedsysupgrade php8 php8-cgi php8-fastcgi php8-fpm php8-mod-session php8-mod-ctype php8-mod-fileinfo php8-mod-zip php8-mod-iconv php8-mod-mbstring rtl8188fu-firmware wpad-mbedtls iw wifi-scripts wireless-regdb dnsmasq-full nftables iptables-nft ip6tables-nft iptables-mod-filter ip-full ca-bundle curl wget-ssl jsonfilter flock bash yq kmod-dummy kmod-inet-diag kmod-nft-socket kmod-nft-tproxy kmod-tun coreutils coreutils-base64 coreutils-mkfifo coreutils-nohup coreutils-sha256sum coreutils-stat coreutils-timeout conntrack blkid block-mount dosfstools e2fsprogs fdisk htop inotifywait kmod-fs-exfat kmod-fs-ext4 kmod-fs-ntfs3 kmod-usb-net-ipheth kmod-usb-storage kmod-usb-storage-uas libimobiledevice libimobiledevice-utils losetup lsblk mkf2fs nano parted picocom ppp ppp-mod-pppoe resize2fs tar usb-modeswitch usbmuxd usbutils uuidgen zoneinfo-asia".split()
+for _args in [['official-25.12.6', '1024', 'wwand'],
+              ['official-24.10.8', '1024', 'modemmanager'],
+              ['official-25.12.6', '2048', 'wwand', 'profil=starlink'],
+              ['official-24.10.8', '2048', 'modemmanager', 'profil=starlink'],
+              ['immortal-25.12.2', '1024', 'wwand'],
+              ['immortal-24.10.7', '1024', 'modemmanager']]:
+    r = run(build + ['--dry-run'] + _args)
+    _tok = next((l for l in r.stdout.splitlines()
+                 if l.startswith('PACKAGES')), '').split()[2:]
+    check('paritas STB lengkap ' + ' '.join(_args),
+          r.returncode == 0 and set(PARITAS) <= set(_tok)
+          and 'https-dns-proxy' not in _tok
+          and len(_tok) == len(set(_tok)))
+
 print(f'{sum(ok)}/{len(ok)} lulus')
 sys.exit(0 if all(ok) else 1)
