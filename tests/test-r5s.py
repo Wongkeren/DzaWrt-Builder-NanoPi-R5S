@@ -234,6 +234,14 @@ _spec = importlib.util.spec_from_file_location(
     'inject_packages', root / 'scripts/inject-packages.py')
 _pkg = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_pkg)
+check('boot pertama backend optimasi executable+objek ubus',
+      'chmod 755 /usr/libexec/rpcd/optimasi-starlink' in _pkg.INSTALL
+      and '[ -x /usr/libexec/rpcd/optimasi-starlink ]' in _pkg.INSTALL
+      and 'ubus list optimasi-starlink' in _pkg.INSTALL
+      and '/etc/init.d/rpcd restart' not in _pkg.INSTALL
+      and '/etc/init.d/rpcd reload' in _pkg.INSTALL
+      and _pkg.INSTALL.index("'optimasi-starlink-*'")
+          < _pkg.INSTALL.index("'luci-app-optimasi-starlink-*'"))
 check('boot pertama verifikasi backend panel+jarviswrt',
       '[ -x /usr/bin/dzawrt ]' in _pkg.INSTALL
       and 'VERIFIKASI GAGAL: panel dzawrt' in _pkg.INSTALL
