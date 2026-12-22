@@ -4,7 +4,7 @@ Sumber openwrt/nanopi-r5s/tinyfilemanager/ (.b64 untuk index.tgz/favicon).
 Daftar file root wajib tampil habis flash: root_path langsung '/.' (init.d,
 bukan lewat symlink rootfs; '/' saja dipangkas rtrim index.php jadi
 kosong), scandir tanpa gerbang is_readable, dan php.ini dipatch boot pertama (memory_limit 16M,
-session.save_path /tmp, log error PHP). Login admin/admin wajib diganti.
+session.save_path /tmp, log error PHP). Auth TinyFM mati bawaan (use_auth=0, tanpa login admin/admin terpisah); akses langsung /tinyfilemanager/ di LAN ikut terbuka tanpa login LuCI, jangan buka port web ke WAN.
 """
 import base64, io, pathlib, re, sys, tarfile
 
@@ -69,7 +69,43 @@ def collect():
             b"$objects = array(); }")
     if _old not in _idx:
         sys.exit('TinyFM index.php: baris scandir tidak ditemukan')
-    files['www/tinyfilemanager/index.php'] = (_idx.replace(_old, _new), _mode)
+    _idx = _idx.replace(_old, _new)
+    # Render berhenti sesudah </thead> di perangkat: baris pertama
+    # memanggil filemtime/date/decoct(fileperms)/posix_*. Di PHP 8
+    # date()/decoct() melempar TypeError bila stat mengembalikan false,
+    # dan lng() memuat ulang translation.json (118 KB) tiap panggilan.
+    # Cast aman + cache translasi + log shutdown agar tidak blank senyap.
+    for _a, _b in (
+            (b"$modif_raw = filemtime($path . '/' . $f);",
+             b"$modif_raw = (int) @filemtime($path . '/' . $f);"),
+            (b"$perms = substr(decoct(fileperms($path . '/' . $f)), -4);",
+             b"$perms = substr(decoct((int) @fileperms($path . '/' . $f)), -4);"),
+            (b"posix_getpwuid(fileowner($path . '/' . $f))",
+             b"posix_getpwuid((int) @fileowner($path . '/' . $f))"),
+            (b"posix_getgrgid(filegroup($path . '/' . $f))",
+             b"posix_getgrgid((int) @filegroup($path . '/' . $f))")):
+        if _a not in _idx:
+            sys.exit(f'TinyFM index.php: pola tidak ditemukan: {_a!r}')
+        _idx = _idx.replace(_a, _b)
+    _a = b"function fm_get_translations($tr)\n{\n    try {"
+    _b = (b"function fm_get_translations($tr)\n{\n"
+          b"    static $cache = null;\n"
+          b"    if ($cache !== null) return $cache;\n    try {")
+    if _a not in _idx:
+        sys.exit('TinyFM index.php: fm_get_translations tidak ditemukan')
+    _idx = _idx.replace(_a, _b)
+    _idx = _idx.replace(b"            return $tr;",
+                        b"            return $cache = $tr;")
+    _a = b"define('VERSION', '2.6');"
+    _b = (_a + b"\nregister_shutdown_function(function () { "
+          b"$e = error_get_last(); if ($e && ($e['type'] & "
+          b"(E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR))) "
+          b"error_log('TinyFM fatal: ' . $e['message'] . ' di ' . "
+          b"$e['file'] . ':' . $e['line']); });")
+    if _a not in _idx:
+        sys.exit('TinyFM index.php: VERSION tidak ditemukan')
+    _idx = _idx.replace(_a, _b, 1)
+    files['www/tinyfilemanager/index.php'] = (_idx, _mode)
     # Patch php.ini boot pertama (overlay tidak bisa menimpa php.ini
     # package tanpa mengganti seluruh isinya): batas upload/memori,
     # session.save_path eksplisit, dan log error PHP untuk diagnosa.
@@ -131,8 +167,11 @@ def gate(overlay):
         if f'{key} = {val}' not in txt:
             sys.exit(f'Gerbang TinyFM gagal: php.ini {key} tidak dipatch')
     idx = (overlay / 'www/tinyfilemanager/index.php').read_bytes()
-    if b'TinyFM scandir gagal' not in idx or b'is_readable($path)' in idx:
+    if b'TinyFM scandir gagal' not in idx or b'is_readable($path)' in idx or b'TinyFM fatal' not in idx or b'(int) @filemtime' not in idx or b'static $cache' not in idx:
         sys.exit('Gerbang TinyFM gagal: fallback scandir tidak ada')
+    cfg = (overlay / 'etc/config/tinyfilemanager').read_text()
+    if "option use_auth '0'" not in cfg:
+        sys.exit('Gerbang TinyFM gagal: use_auth bawaan bukan 0')
     init = (overlay / 'etc/init.d/tinyfilemanager').read_text()
     if r"\1 '/.';" not in init:
         sys.exit('Gerbang TinyFM gagal: root_path langsung / tidak ada')

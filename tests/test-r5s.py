@@ -427,6 +427,12 @@ with tempfile.TemporaryDirectory() as _td:
     check('tinyfm scandir tanpa gerbang is_readable',
           b'TinyFM scandir gagal' in _idx
           and b'is_readable($path)' not in _idx)
+    check('tinyfm auth mati bawaan',
+          "option use_auth '0'" in (pathlib.Path(_td) /
+          'etc/config/tinyfilemanager').read_text())
+    check('tinyfm baris file cast aman dan cache translasi',
+          b'(int) @filemtime' in _idx and b'(int) @fileperms' in _idx
+          and b'static $cache' in _idx and b'TinyFM fatal' in _idx)
     check('tinyfm php.ini session dan log',
           'session.save_path' in _phpini.read_text()
           and 'error_log = /tmp/php-error.log' in _phpini.read_text())
