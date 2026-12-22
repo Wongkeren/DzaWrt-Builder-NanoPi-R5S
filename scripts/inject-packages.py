@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Tanam package DzaWrt terpilih ke overlay NanoPi R5S (.ipk 24, .apk 25).
 Pemakaian: inject-packages.py [--dry-run] <pkgver> <overlay> [daftar|-]
-Release belum ada: peringatan, build lanjut (DZAWRT_PACKAGES=wajib menggagalkan, =off mati).
+Package terpilih wajib tertanam: gagal unduh = build gagal jelas (DZAWRT_PACKAGES=longgar peringatan saja, =off mati).
 """
-import hashlib, json, os, pathlib, re, sys
+import hashlib, json, os, pathlib, re, sys, time
+import urllib.parse
 import urllib.error, urllib.request
 
 UA = {'User-Agent': 'DzaWrt-Builder/1.0', 'Accept': 'application/vnd.github+json'}
@@ -78,12 +79,86 @@ def wanted(picked):
     return tuple(pkg for c in picked for pkg in CHOICES[c])
 
 
+TOKEN = os.environ.get('GH_TOKEN') or os.environ.get('GITHUB_TOKEN') or ''
+WEB = os.environ.get('DZAWRT_PACKAGE_WEB', 'https://github.com')
+SLEEP = time.sleep
+
+
 def fetch(url):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120) as r:
-        return r.read()
+    """Unduh dengan retry/backoff; token workflow hanya ke API GitHub.
+
+    Rate limit API tanpa token (403) tidak boleh menghilangkan package:
+    jalur utama halaman Release web, API hanya cadangan bertoken.
+    """
+    headers = {'User-Agent': UA['User-Agent']}
+    if url.startswith(API):
+        headers['Accept'] = UA['Accept']
+        if TOKEN:
+            headers['Authorization'] = f'Bearer {TOKEN}'
+    retries = int(os.environ.get('DZAWRT_FETCH_RETRIES', '4'))
+    for attempt in range(retries + 1):
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code not in (403, 429, 500, 502, 503, 504) \
+                    or attempt >= retries:
+                raise
+            ra = e.headers.get('Retry-After')
+            wait = min(60, int(ra)) if ra is not None else \
+                (2, 5, 10, 20)[min(attempt, 3)]
+            print(f'Unduh {url} HTTP {e.code}, coba lagi '
+                  f'{attempt + 1}/{retries} sesudah {wait} detik')
+            SLEEP(wait)
+        except urllib.error.URLError:
+            if attempt >= retries:
+                raise
+            SLEEP((2, 5, 10, 20)[min(attempt, 3)])
 
 
-def list_releases():
+def releases_via_web(version):
+    """Daftar Release package dari halaman web + expanded_assets.
+
+    Tanpa GitHub API, jadi tidak kena rate limit API. Tag unik
+    package-<versi>-<tanggal>-run<id> diurutkan terbaru dulu,
+    tag latest lama terakhir.
+    """
+    html = fetch(f'{WEB}/{REPO}/releases').decode('utf-8', 'replace')
+    tags = sorted(set(re.findall(
+        rf'package-{re.escape(version)}-[0-9]{{8}}-[0-9]{{6}}-run[0-9]+-[0-9]+',
+        html)), reverse=True)
+    if f'latest-package-{version}' in html:
+        tags.append(f'latest-package-{version}')
+    releases = []
+    for tag in tags:
+        page = fetch(f'{WEB}/{REPO}/releases/expanded_assets/{tag}') \
+            .decode('utf-8', 'replace')
+        assets = []
+        for href in re.findall(r'href="([^"]*/releases/download/[^"]+)"',
+                               page):
+            name = urllib.parse.unquote(href.rsplit('/', 1)[-1])
+            url = href if href.startswith('http') else WEB + href
+            if all(a['name'] != name for a in assets):
+                assets.append({'name': name,
+                               'browser_download_url': url})
+        if assets:
+            releases.append({'tag_name': tag, 'assets': assets,
+                             'draft': False, 'published_at': ''})
+    return releases
+
+
+def list_releases(version=None):
+    """Release package: halaman web dulu, API bertoken cadangan."""
+    if version:
+        try:
+            releases = releases_via_web(version)
+            if release_candidates(releases, version):
+                return releases
+            print('Halaman Release web kosong untuk versi ini, '
+                  'coba GitHub API')
+        except Exception as e:
+            print(f'Halaman Release web gagal ({e}), coba GitHub API')
     releases = []
     for page in range(1, 11):
         batch = json.loads(fetch(
@@ -105,7 +180,8 @@ def release_candidates(releases, version):
               and (r.get('tag_name', '').startswith(prefix)
                    or r.get('tag_name') == legacy)]
     return sorted(picked,
-                  key=lambda r: (r.get('published_at') or
+                  key=lambda r: (r.get('tag_name', '').startswith(prefix),
+                                 r.get('published_at') or
                                  r.get('created_at') or '',
                                  r.get('tag_name', '')),
                   reverse=True)
@@ -146,7 +222,7 @@ def main(argv):
     version, overlay = args[0], pathlib.Path(args[1])
     picked = selected(args)
     pkgs = wanted(picked)
-    mode = os.environ.get('DZAWRT_PACKAGES', 'auto').lower()
+    mode = os.environ.get('DZAWRT_PACKAGES', 'wajib').lower()
     print(f'Package DzaWrt terpilih: {",".join(picked) if picked else "(tidak ada)"}'
           f' -> {",".join(pkgs) if pkgs else "-"}, format {version}')
     if mode == 'off':
@@ -163,7 +239,7 @@ def main(argv):
         return 0
     ext = 'apk' if version.startswith('25.') else 'ipk'
     try:
-        releases = list_releases()
+        releases = list_releases(version)
         if not release_candidates(releases, version):
             raise RuntimeError(
                 f'belum ada Release package-{version}-<tanggal>-run<id> '
@@ -175,9 +251,9 @@ def main(argv):
         for pkg in pkgs:
             release, a = newest_asset(releases, version, pkg, ext)
             if a is None:
-                print(f'PERINGATAN: package {pkg} tidak ada di Release '
-                      f'package {version} mana pun')
-                continue
+                raise RuntimeError(
+                    f'package {pkg} tidak ada di Release package '
+                    f'{version} mana pun')
             data = fetch(a['browser_download_url'])
             digest = hashlib.sha256(data).hexdigest()
             expected = release_sums(release).get(a['name'])
@@ -205,13 +281,13 @@ def main(argv):
                  f'(HTTP 404) — jalankan Builder Package dulu sampai '
                  f'hijau, baru builder ini' if e.code == 404 else str(e))
         print(f'PERINGATAN: package DzaWrt tidak tertanam ({version}): {sebab}')
-        if mode == 'wajib':
+        if mode != 'longgar':
             return 1
         print('Build lanjut tanpa package tertanam.')
         return 0
     except Exception as e:
         print(f'PERINGATAN: package DzaWrt tidak tertanam ({version}): {e}')
-        if mode == 'wajib':
+        if mode != 'longgar':
             return 1
         print('Build lanjut tanpa package tertanam.')
         return 0

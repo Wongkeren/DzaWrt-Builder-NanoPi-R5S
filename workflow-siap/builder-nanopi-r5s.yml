@@ -61,6 +61,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Rakit image NanoPi R5S
         env:
+          GH_TOKEN: '${{ github.token }}'
           PROFIL: '${{ inputs.profil }}'
           NIKKI: '${{ inputs.nikki }}'
           OPENCLASH: '${{ inputs.openclash }}'
