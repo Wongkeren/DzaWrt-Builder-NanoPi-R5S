@@ -129,7 +129,28 @@ python3 scripts/inject-packages.py "$PKGVER" "$OVERLAY" "$PKGS"
 python3 scripts/inject-apps.py $([ "$PROFIL" = starlink ] && echo --tanpa-modemdata) "$PKGVER" "$OVERLAY" "$APPS"
 python3 scripts/inject-tinyfm.py "$OVERLAY"
 if [ "$PROFIL" = umum ] && [ "$MODEM" = wwand ]; then
-  cp scripts/wwand-firstboot.sh "$OVERLAY/etc/uci-defaults/98-dzawrt-wwand"; chmod +x "$OVERLAY/etc/uci-defaults/98-dzawrt-wwand"
+  # Installer wwand init S99 latar belakang, bukan uci-defaults/S10boot.
+  mkdir -p "$OVERLAY/usr/libexec" "$OVERLAY/etc/init.d" "$OVERLAY/etc/rc.d"
+  cp scripts/wwand-firstboot.sh "$OVERLAY/usr/libexec/dzawrt-firstboot-wwand"
+  cat > "$OVERLAY/etc/init.d/dzawrt-firstboot-wwand" <<'INIT'
+#!/bin/sh /etc/rc.common
+START=99
+STOP=10
+start() {
+  [ -f /root/wwand-packages/.installed ] && return 0
+  (
+    exec 9>/tmp/dzawrt-firstboot.lock
+    flock 9 2>/dev/null
+    [ -f /root/wwand-packages/.installed ] && exit 0
+    if timeout 900 /usr/libexec/dzawrt-firstboot-wwand </dev/null; then
+      touch /root/wwand-packages/.installed
+    fi
+  ) </dev/null >/dev/null 2>&1 &
+  return 0
+}
+INIT
+  ln -sf ../init.d/dzawrt-firstboot-wwand "$OVERLAY/etc/rc.d/S99dzawrt-firstboot-wwand"
+  chmod +x "$OVERLAY/usr/libexec/dzawrt-firstboot-wwand" "$OVERLAY/etc/init.d/dzawrt-firstboot-wwand"
   # Auto-fix wwand panel DzaWrt tertanam dan aktif sendiri saat boot
   # pertama (termasuk bila panel dimatikan); starlink/ModemManager tidak.
   cp -r scripts/wwan-autofix/* "$OVERLAY/"

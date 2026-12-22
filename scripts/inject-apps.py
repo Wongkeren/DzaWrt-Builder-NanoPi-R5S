@@ -104,6 +104,26 @@ echo "== Selesai =="
 exit 0
 '''
 
+# Installer jalan init S99 latar belakang sesudah network/LuCI,
+# BUKAN uci-defaults/S10boot (postinst menggantung di sana membuat
+# LAN/LuCI tidak naik). Gagal dicoba lagi boot berikutnya.
+INIT_APPS = """#!/bin/sh /etc/rc.common
+START=99
+STOP=10
+start() {
+  [ -f /root/dzawrt-apps/.installed ] && return 0
+  (
+    exec 9>/tmp/dzawrt-firstboot.lock
+    flock 9 2>/dev/null
+    [ -f /root/dzawrt-apps/.installed ] && exit 0
+    if timeout 900 /usr/libexec/dzawrt-firstboot-apps </dev/null; then
+      touch /root/dzawrt-apps/.installed
+    fi
+  ) </dev/null >/dev/null 2>&1 &
+  return 0
+}
+"""
+
 ADGUARD_DEFAULTS = '''#!/bin/sh
 # AdGuard 127.0.0.1:5353 upstream dnsmasq (53); wizard: DNS 5353, web 3000.
 mkdir -p /etc/adguardhome/work
@@ -246,9 +266,19 @@ def main(argv):
     shutil.rmtree(overlay / 'root/dzawrt-apps-vendor', ignore_errors=True)
     defaults = overlay / 'etc/uci-defaults'
     defaults.mkdir(parents=True, exist_ok=True)
-    script = defaults / '99-zz-dzawrt-apps'
+    script = overlay / 'usr/libexec/dzawrt-firstboot-apps'
+    script.parent.mkdir(parents=True, exist_ok=True)
     script.write_text(INSTALL)
     script.chmod(0o755)
+    initf = overlay / 'etc/init.d/dzawrt-firstboot-apps'
+    initf.parent.mkdir(parents=True, exist_ok=True)
+    initf.write_text(INIT_APPS)
+    initf.chmod(0o755)
+    rcd = overlay / 'etc/rc.d'
+    rcd.mkdir(parents=True, exist_ok=True)
+    link = rcd / 'S99dzawrt-firstboot-apps'
+    link.unlink(missing_ok=True)
+    link.symlink_to('../init.d/dzawrt-firstboot-apps')
     if 'adguard' in picked:
         ag = defaults / '97-dzawrt-adguard'
         ag.write_text(ADGUARD_DEFAULTS)

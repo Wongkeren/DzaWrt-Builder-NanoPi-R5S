@@ -91,6 +91,28 @@ echo "== Selesai rc=$rc =="
 exit $rc
 '''
 
+# Installer TIDAK jalan di uci-defaults/S10boot: tahap itu sebelum
+# network (S20) dan LuCI (S50), satu postinst menggantung membuat
+# LAN/LuCI tidak pernah naik (terbukti NanoPi run #16/#17). Installer
+# jalan sebagai init S99 di latar belakang sesudah network/LuCI,
+# boot selesai tanpa menunggu; gagal dicoba lagi boot berikutnya.
+INIT = """#!/bin/sh /etc/rc.common
+START=99
+STOP=10
+start() {
+  [ -f /root/dzawrt-packages/.installed ] && return 0
+  (
+    exec 9>/tmp/dzawrt-firstboot.lock
+    flock 9 2>/dev/null
+    [ -f /root/dzawrt-packages/.installed ] && exit 0
+    if timeout 900 /usr/libexec/dzawrt-firstboot-packages </dev/null; then
+      touch /root/dzawrt-packages/.installed
+    fi
+  ) </dev/null >/dev/null 2>&1 &
+  return 0
+}
+"""
+
 
 def truthy(value):
     return str(value).strip().lower() in ('true', 'on', '1', 'yes', 'ya')
@@ -305,10 +327,19 @@ def main(argv):
                   f'dari Release {release["tag_name"]} sha256={digest}')
         if not n:
             raise RuntimeError(f'tidak ada package .{ext} terpilih terunduh')
-        script = overlay / 'etc/uci-defaults/99-zz-dzawrt-packages'
+        script = overlay / 'usr/libexec/dzawrt-firstboot-packages'
         script.parent.mkdir(parents=True, exist_ok=True)
         script.write_text(INSTALL)
         script.chmod(0o755)
+        init = overlay / 'etc/init.d/dzawrt-firstboot-packages'
+        init.parent.mkdir(parents=True, exist_ok=True)
+        init.write_text(INIT)
+        init.chmod(0o755)
+        rcd = overlay / 'etc/rc.d'
+        rcd.mkdir(parents=True, exist_ok=True)
+        link = rcd / 'S99dzawrt-firstboot-packages'
+        link.unlink(missing_ok=True)
+        link.symlink_to('../init.d/dzawrt-firstboot-packages')
         print(f'{n} package DzaWrt tertanam di overlay')
         return 0
     except urllib.error.HTTPError as e:

@@ -259,7 +259,9 @@ with tempfile.TemporaryDirectory() as td:
           r.returncode == 0
           and sorted(p.name for p in (ov / 'root/dzawrt-apps').glob('*.apk'))
           == sorted(pins)
-          and (ov / 'etc/uci-defaults/99-zz-dzawrt-apps').exists()
+          and (ov / 'usr/libexec/dzawrt-firstboot-apps').exists()
+          and (ov / 'etc/rc.d/S99dzawrt-firstboot-apps').is_symlink()
+          and not (ov / 'etc/uci-defaults/99-zz-dzawrt-apps').exists()
           and (ov / 'etc/uci-defaults/97-dzawrt-adguard').exists()
           and not (ov / 'root/dzawrt-apps-vendor').exists())
     r = run([sys.executable, str(root / 'scripts/inject-packages.py'),
@@ -495,6 +497,13 @@ for _args in [['official-25.12.6', '1024', 'wwand'],
 # (S10boot, sebelum network/LuCI) wajib timeout + stdin tertutup, dan
 # reload rpcd/uhttpd hanya bila service-nya sudah hidup.
 _inj = (root / 'scripts/inject-packages.py').read_text()
+check('installer S99 latar belakang, bukan uci-defaults S10',
+      'START=99' in _pkg.INIT and '&' in _pkg.INIT
+      and 'flock' in _pkg.INIT and '.installed' in _pkg.INIT
+      and 'dzawrt-firstboot-packages' in
+      (root / 'scripts/inject-packages.py').read_text()
+      and 'etc/uci-defaults/99-zz-dzawrt-packages' not in
+      (root / 'scripts/inject-packages.py').read_text())
 check('install boot pertama timeout+stdin tertutup',
       'timeout 300 apk add' in _inj and 'timeout 300 opkg install' in _inj
       and _inj.count('</dev/null') >= 4

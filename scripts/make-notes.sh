@@ -70,7 +70,7 @@ Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
 - Nikki dan OpenClash jangan diaktifkan bersamaan (sama-sama transparent proxy, rebut DNS/TUN/route); aktifkan satu saja. Tomato autostart bawaan mati.
 - WiFi internal tidak ada di R5S; perlu AP terpisah atau dongle USB RTL8188FU (driver rtl8xxxu + firmware + wpad tertanam, belum teruji hardware R5S).
 - Tiny File Manager tertanam (menu NAS > Tiny File Manager). Auth Tiny File Manager mati bawaan (use_auth=0) sejak boot pertama, tanpa login admin/admin terpisah; menu LuCI tetap di balik login LuCI, tetapi akses langsung /tinyfilemanager/ dari LAN ikut terbuka tanpa login, jadi jangan buka port web router ke WAN. Daftar file root langsung tampil habis flash (root_path langsung '/.', scandir tanpa gerbang is_readable, stat baris file cast aman, cache translasi, php.ini memory_limit 16M + session.save_path /tmp + log error PHP /tmp/php-error.log).
-- Package DzaWrt boot pertama dipasang satu-satu, diverifikasi, lalu rpcd/uhttpd dimulai ulang agar objek ubus package LuCI terdaftar; gagal pasang dicoba lagi boot berikutnya, log di /root/dzawrt-packages/install.log.
+- Package DzaWrt boot pertama dipasang satu-satu di latar belakang sesudah network dan LuCI naik (init S99, bukan tahap boot awal), diverifikasi, lalu rpcd/uhttpd di-reload agar objek ubus package LuCI terdaftar; pemasangan yang menggantung tidak menahan boot/LAN/LuCI, gagal pasang dicoba lagi boot berikutnya, log di /root/dzawrt-packages/install.log.
 - Rootfs besar perlu perluasan partisi sesudah pasang eMMC bila mau memakai seluruh eMMC.
 - Password bawaan root/root hanya login pertama; WAJIB ganti segera.
 EOF
