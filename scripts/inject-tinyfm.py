@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Tanam Tiny File Manager ke overlay NanoPi R5S, lalu gerbang sandbox.
 Sumber openwrt/nanopi-r5s/tinyfilemanager/ (.b64 untuk index.tgz/favicon).
+php.ini dipatch saat boot pertama sama seperti STB: memory_limit bawaan
+OpenWrt 8M membuat daftar file root blank (fatal di tengah render).
 Login bawaan admin/admin dan user/12345 wajib diganti.
 """
 import base64, io, pathlib, re, sys, tarfile
@@ -54,6 +56,21 @@ def collect():
     missing = [n for n in REQUIRED if n not in files]
     if missing:
         sys.exit(f'TinyFM tidak lengkap, kurang: {missing}')
+    # Patch php.ini boot pertama (overlay tidak bisa menimpa php.ini
+    # package tanpa mengganti seluruh isinya). Tanpa ini memory_limit
+    # bawaan 8M dan daftar file TinyFM blank seperti laporan NanoPi.
+    sed = '; '.join(
+        f"sed -i 's|^{k} *=.*|{k} = {v}|' /etc/php.ini"
+        for k, v in PHP_INI)
+    script = ('#!/bin/sh\n'
+              '# TinyFM: samakan php.ini dengan STB HG680P.\n'
+              '[ -f /etc/php.ini ] && { ' + sed + '; }\n'
+              '# Symlink rootfs wajib ada agar daftar file root tampil.\n'
+              '[ -L /www/tinyfilemanager/rootfs ] || '
+              'ln -sfn / /www/tinyfilemanager/rootfs\n'
+              'exit 0\n')
+    files['etc/uci-defaults/98-tinyfilemanager-phpini'] = (
+        script.encode(), 0o755)
     return files
 
 
@@ -83,6 +100,20 @@ def gate(overlay):
     for name in EXECUTABLE:
         if not (overlay / name).stat().st_mode & 0o111:
             sys.exit(f'Gerbang TinyFM gagal: {name} tidak executable')
+    link = overlay / 'www/tinyfilemanager/rootfs'
+    if not link.is_symlink() or link.readlink().as_posix() != '/':
+        sys.exit('Gerbang TinyFM gagal: symlink rootfs salah')
+    rc = overlay / 'etc/rc.d/S99tinyfilemanager'
+    if not rc.is_symlink() or \
+            rc.readlink().as_posix() != '../init.d/tinyfilemanager':
+        sys.exit('Gerbang TinyFM gagal: symlink rc.d salah')
+    phpini = overlay / 'etc/uci-defaults/98-tinyfilemanager-phpini'
+    if not phpini.is_file() or not phpini.stat().st_mode & 0o111:
+        sys.exit('Gerbang TinyFM gagal: patch php.ini tidak ada')
+    txt = phpini.read_text()
+    for key, val in PHP_INI:
+        if f'{key} = {val}' not in txt:
+            sys.exit(f'Gerbang TinyFM gagal: php.ini {key} tidak dipatch')
     print('Tiny File Manager tertanam (NAS > Tiny File Manager), '
           'gerbang sandbox lulus')
 

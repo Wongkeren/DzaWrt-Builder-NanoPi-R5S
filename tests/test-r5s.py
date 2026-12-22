@@ -404,6 +404,18 @@ with tempfile.TemporaryDirectory() as _td:
     check('tinyfm gerbang lulus overlay kosong', _r.returncode == 0
           and os.access(pathlib.Path(_td) / 'etc/init.d/tinyfilemanager',
                         os.X_OK))
+    # Regresi daftar file blank: php.ini wajib dipatch boot pertama
+    # (memory_limit bawaan 8M) dan symlink rootfs wajib ke /.
+    _phpini = pathlib.Path(_td) / 'etc/uci-defaults/98-tinyfilemanager-phpini'
+    _link = pathlib.Path(_td) / 'www/tinyfilemanager/rootfs'
+    check('tinyfm php.ini dipatch anti-blank',
+          _phpini.is_file() and os.access(_phpini, os.X_OK)
+          and 'memory_limit = 16M' in _phpini.read_text()
+          and 'post_max_size = 5G' in _phpini.read_text()
+          and 'upload_max_filesize = 2G' in _phpini.read_text())
+    check('tinyfm symlink rootfs ke root',
+          _link.is_symlink() and _link.readlink().as_posix() == '/'
+          and _link.is_dir() and len(os.listdir(_link)) > 0)
 
 # Paritas package dengan builder STB HG680P: package aplikasi/utilitas
 # bersama wajib ada di semua profil dan cabang; yang boleh berbeda hanya
