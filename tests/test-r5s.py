@@ -63,7 +63,7 @@ check('workflow panel_dzawrt boolean bawaan true',
 check('workflow env PANEL_DZAWRT diteruskan',
       "PANEL_DZAWRT: '${{ inputs.panel_dzawrt }}'" in wf)
 check('release terpisah per profil+sumber+versi',
-      "latest-nanopi-r5s-${{ inputs.profil }}-${{ inputs.sumber }}" in wf
+      "nanopi-r5s-${{ inputs.profil }}-${{ inputs.sumber }}" in wf
       and "name: 'nanopi-r5s-${{ inputs.profil }}-${{ inputs.sumber }}'" in wf)
 try:
     import yaml

@@ -83,6 +83,60 @@ def fetch(url):
         return r.read()
 
 
+def list_releases():
+    releases = []
+    for page in range(1, 11):
+        batch = json.loads(fetch(
+            f'{API}/repos/{REPO}/releases?per_page=100&page={page}'))
+        if not batch:
+            break
+        releases.extend(batch)
+        if len(batch) < 100:
+            break
+    return releases
+
+
+def release_candidates(releases, version):
+    """Release package versi ini (tag unik baru + latest lama), terbaru dulu."""
+    prefix = f'package-{version}-'
+    legacy = f'latest-package-{version}'
+    picked = [r for r in releases
+              if not r.get('draft')
+              and (r.get('tag_name', '').startswith(prefix)
+                   or r.get('tag_name') == legacy)]
+    return sorted(picked,
+                  key=lambda r: (r.get('published_at') or
+                                 r.get('created_at') or '',
+                                 r.get('tag_name', '')),
+                  reverse=True)
+
+
+def newest_asset(releases, version, pkg, ext):
+    """Asset package dari Release terbaru yang memuatnya."""
+    for release in release_candidates(releases, version):
+        best = None
+        for asset in release.get('assets', []):
+            name = asset.get('name', '')
+            if name.endswith('.' + ext) and \
+                    re.match(rf'{re.escape(pkg)}[-_]', name):
+                if best is None or name > best['name']:
+                    best = asset
+        if best is not None:
+            return release, best
+    return None, None
+
+
+def release_sums(release):
+    sums = {}
+    for asset in release.get('assets', []):
+        if asset.get('name') == 'SHA256SUMS.txt':
+            for line in fetch(asset['browser_download_url']).decode().splitlines():
+                parts = line.split()
+                if len(parts) == 2:
+                    sums[parts[1].lstrip('*')] = parts[0]
+    return sums
+
+
 def main(argv):
     args = [a for a in argv[1:] if a != '--dry-run']
     dry = '--dry-run' in argv[1:]
@@ -103,43 +157,42 @@ def main(argv):
         return 0
     if dry:
         print(f'Rencana: ambil {",".join(pkgs)} dari release '
-              f'latest-package-{version} repo {REPO}, verifikasi SHA256, '
+              f'package-{version}-<tanggal>-run<id> terbaru repo {REPO}, verifikasi SHA256, '
               f'tanam ke /root/dzawrt-packages + pemasang boot pertama.')
         print('Dry-run: tanpa jaringan, tidak ada berkas ditulis.')
         return 0
     ext = 'apk' if version.startswith('25.') else 'ipk'
     try:
-        tag = f'latest-package-{version}'
-        release = json.loads(fetch(f'{API}/repos/{REPO}/releases/tags/{tag}'))
-        sums, found = {}, {}
-        for a in release.get('assets', []):
-            if a.get('name') == 'SHA256SUMS.txt':
-                for line in fetch(a['browser_download_url']).decode().splitlines():
-                    p = line.split()
-                    if len(p) == 2:
-                        sums[p[1].lstrip('*')] = p[0]
-            if a.get('name', '').endswith('.' + ext):
-                for pkg in pkgs:
-                    if re.match(rf'{re.escape(pkg)}[-_]', a['name']):
-                        if pkg not in found or a['name'] > found[pkg]['name']:
-                            found[pkg] = a
-        if not found:
-            raise RuntimeError(f'release {tag} tanpa package .{ext} terpilih')
+        releases = list_releases()
+        if not release_candidates(releases, version):
+            raise RuntimeError(
+                f'belum ada Release package-{version}-<tanggal>-run<id> '
+                f'atau latest-package-{version} — jalankan Builder '
+                'Package dulu sampai hijau, baru builder ini')
         dest = overlay / 'root/dzawrt-packages'
         dest.mkdir(parents=True, exist_ok=True)
         n = 0
         for pkg in pkgs:
-            a = found.get(pkg)
-            if not a:
-                print(f'PERINGATAN: package {pkg} tidak ada di {tag}')
+            release, a = newest_asset(releases, version, pkg, ext)
+            if a is None:
+                print(f'PERINGATAN: package {pkg} tidak ada di Release '
+                      f'package {version} mana pun')
                 continue
             data = fetch(a['browser_download_url'])
             digest = hashlib.sha256(data).hexdigest()
-            if sums.get(a['name']) and digest != sums[a['name']]:
+            expected = release_sums(release).get(a['name'])
+            if not expected:
+                raise RuntimeError(
+                    f'SHA256SUMS.txt Release {release["tag_name"]} '
+                    f'tidak memuat {a["name"]}')
+            if digest != expected:
                 raise RuntimeError(f'SHA256 {a["name"]} tidak cocok')
             (dest / a['name']).write_bytes(data)
             n += 1
-            print(f'Package tertanam: {a["name"]} sha256={digest}')
+            print(f'Package tertanam: {a["name"]} '
+                  f'dari Release {release["tag_name"]} sha256={digest}')
+        if not n:
+            raise RuntimeError(f'tidak ada package .{ext} terpilih terunduh')
         script = overlay / 'etc/uci-defaults/99-zz-dzawrt-packages'
         script.parent.mkdir(parents=True, exist_ok=True)
         script.write_text(INSTALL)
@@ -148,7 +201,7 @@ def main(argv):
         return 0
     except urllib.error.HTTPError as e:
         # 404 = release belum terbit, bukan package rusak.
-        sebab = (f'release latest-package-{version} belum terbit '
+        sebab = (f'Release package {version} belum terbit '
                  f'(HTTP 404) — jalankan Builder Package dulu sampai '
                  f'hijau, baru builder ini' if e.code == 404 else str(e))
         print(f'PERINGATAN: package DzaWrt tidak tertanam ({version}): {sebab}')
