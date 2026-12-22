@@ -129,13 +129,15 @@ pkgs_line = next((l for l in r.stdout.splitlines()
 for dep in ['yq', 'kmod-dummy', 'kmod-nft-socket', 'ruby-yaml',
             'luci-compat', 'unzip', 'kmod-tun', 'adguardhome',
             'luci-app-adguardhome', 'tailscale', 'sms-tool',
-            'https-dns-proxy', 'nftables', 'dnsmasq-full',
+            'nftables', 'dnsmasq-full',
             'modemmanager']:
     check(f'deps ImageBuilder semua on: {dep}', dep in pkgs_line.split())
 check('deps khusus aplikasi terhapus tidak masuk',
       not ({'px5g', 'iptables-mod-filter', 'coreutils-sha256sum',
             'ip6tables-nft', 'libustream-mbedtls'}
            & set(pkgs_line.split())))
+check('https-dns-proxy tidak ada di rencana package',
+      'https-dns-proxy' not in pkgs_line.split())
 check('deps tanpa duplikat',
       len(pkgs_line.split()[2:]) == len(set(pkgs_line.split()[2:])))
 _tok = pkgs_line.split()[2:]
