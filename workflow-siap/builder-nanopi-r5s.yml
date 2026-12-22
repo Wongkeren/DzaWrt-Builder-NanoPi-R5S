@@ -13,7 +13,7 @@ on:
         default: official-25.12.6
         options: [official-24.10.8, official-25.12.6, immortal-24.10.7, immortal-25.12.2]
       manajer_modem:
-        description: Manajer modem HANYA profil umum — profil starlink abaikan saja (skip, tidak dipakai, tidak gagal)
+        description: Manajer modem HANYA profil umum — profil starlink abaikan saja (tidak dipakai, tidak menggagalkan build)
         type: choice
         default: wwand
         options: [wwand, modemmanager]
@@ -31,7 +31,7 @@ on:
         type: boolean
         default: false
       tomato:
-        description: Tomato Tunnel + add-on xray (24 .ipk, 25 .apk)
+        description: Tomato Tunnel + tambahan xray (24 .ipk, 25 .apk)
         type: boolean
         default: false
       adguard:
@@ -43,7 +43,7 @@ on:
         type: boolean
         default: false
       optimasi_starlink:
-        description: Optimasi Starlink (dibuat oleh DzaWrt, master OFF)
+        description: Optimasi Starlink (dibuat oleh DzaWrt, saklar utama OFF)
         type: boolean
         default: false
       panel_dzawrt:

@@ -47,7 +47,7 @@ if [ "$PROFIL" = starlink ]; then
   # Khusus Starlink ringan: isi tetap, modem tidak semua masuk.
   NIKKI=off; OPENCLASH=off; TOMATO=off
   ADGUARD=on; JARVISWRT=on; PANEL_DZAWRT=on; OPTIMASI_STARLINK=on
-  # Manajer modem diabaikan total (skip), tidak menggagalkan build.
+  # Manajer modem diabaikan total, tidak menggagalkan build.
   MODEM=tanpa-modem
 else
   case "$MODEM" in wwand|modemmanager) ;; *) echo "Manajer modem tidak dikenal: $MODEM"; exit 1;; esac

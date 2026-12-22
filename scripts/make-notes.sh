@@ -5,7 +5,7 @@ set -euo pipefail
 SUMBER="$1"; VERSI="$2"; PKGVER="$3"; MIB="$4"; MODEM="${5:-wwand}"
 PILIHAN="${6:-nikki=off,openclash=off,tomato=off,adguard=off,jarviswrt=off,panel_dzawrt=on,optimasi_starlink=off,modemdata=selalu}"
 if [ "$MODEM" = wwand ]; then MODEMNAMA="wwand (tertanam offline, cabang 25)"; else MODEMNAMA="ModemManager"; fi
-if [ "$SUMBER" = official ]; then NAMA="OpenWrt official"; else NAMA="ImmortalWrt"; fi
+if [ "$SUMBER" = official ]; then NAMA="OpenWrt Official"; else NAMA="ImmortalWrt"; fi
 nilai() { printf '%s' "$PILIHAN" | tr ',' '\n' | sed -n "s/^$1=//p" | head -1; }
 TERPILIH=""; TIDAK=""
 tambah() { # nama-tampil kunci
@@ -14,7 +14,7 @@ tambah() { # nama-tampil kunci
 }
 tambah "Nikki" nikki
 tambah "OpenClash" openclash
-tambah "Tomato Tunnel + add-on xray" tomato
+tambah "Tomato Tunnel + tambahan xray" tomato
 tambah "AdGuard Home" adguard
 tambah "JarvisWrt (saklar Remote bawaan OFF)" jarviswrt
 tambah "Panel DzaWrt" panel_dzawrt
@@ -23,6 +23,10 @@ PROFIL="$(nilai profil)"; [ -n "$PROFIL" ] || PROFIL=umum
 [ -n "$TERPILIH" ] || TERPILIH="(tidak ada aplikasi pilihan)"
 [ -n "$TIDAK" ] || TIDAK="(tidak ada)"
 cat <<EOF
+## Download
+
+[Download image NanoPi R5S $PROFIL $NAMA $VERSI di Release ini](https://github.com/Wongkeren/DzaWrt-Builder-NanoPi-R5S/releases/tag/latest-nanopi-r5s-$PROFIL-$SUMBER-$VERSI)
+
 # NanoPi R5S Terbaru — $NAMA $VERSI
 
 Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
@@ -41,11 +45,11 @@ Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
 
 ## Update / isi
 - Pilihan profil: umum seperti biasa, atau starlink ringan (isi tetap Optimasi Starlink + AdGuard Home + JarvisWrt/Tailscale + Panel DzaWrt, tanpa modem). Profil umum: sumber/versi, manajer modem, rootfs, centang aplikasi; modemdata cabang 25.
-- Sumber bisa dipilih saat Run workflow: OpenWrt official (25.12.6 / 24.10.8) atau ImmortalWrt (25.12.2 / 24.10.7). Jangan campur upgrade antar sumber dengan simpan pengaturan; pindah sumber = pasang bersih.
+- Sumber bisa dipilih saat Run workflow: OpenWrt Official (25.12.6 / 24.10.8) atau ImmortalWrt (25.12.2 / 24.10.7). Jangan campur upgrade antar sumber dengan simpan pengaturan; pindah sumber = pasang bersih.
 - Nikki/OpenClash/Tomato tersedia 24/25 (.ipk upstream cabang 24, .apk cabang 25; Nikki v1.27.0). modemdata dan wwand hanya cabang 25; di 24 modemdata dilewati dan manajer modem ModemManager.
 - Hostname Dza-Wrt, zona Asia/Jakarta, NTP Indonesia, banner DzaWrt, modeswitch Huawei ME909s/DW5821E dihapus, tema Material, tethering HP usb0/eth1 metric 20 zona wan (eth1 hanya bila belum dipakai port bawaan), login root/root wajib diganti.
 
-## Syarat dan langkah pasang (step by step)
+## Syarat dan langkah pasang (langkah demi langkah)
 1. Syarat: NanoPi R5S asli, microSD bagus, kabel LAN, catu daya stabil. Backup pengaturan lama dulu.
 2. Verifikasi SHA256 image terhadap SHA256SUMS.txt.
 3. Tulis image .img.gz ke microSD (balenaEtcher/Rufus), pasang microSD, nyalakan, uji boot dari microSD dulu.
@@ -62,7 +66,7 @@ Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
 - Nikki dan OpenClash jangan diaktifkan bersamaan (sama-sama transparent proxy, rebut DNS/TUN/route); aktifkan satu saja. Tomato autostart bawaan mati.
 - WiFi internal tidak ada di R5S; perlu AP terpisah atau dongle USB RTL8188FU (driver rtl8xxxu + firmware + wpad tertanam, belum teruji hardware R5S).
 - Tiny File Manager tertanam (menu NAS > Tiny File Manager, dependensi php8 di image). Login bawaan admin/admin dan user/12345 (user read-only) wajib langsung diganti.
-- Package DzaWrt boot pertama dipasang satu-satu, diverifikasi, lalu rpcd/uhttpd di-restart agar objek ubus package LuCI terdaftar; gagal pasang dicoba lagi boot berikutnya, log di /root/dzawrt-packages/install.log.
+- Package DzaWrt boot pertama dipasang satu-satu, diverifikasi, lalu rpcd/uhttpd dimulai ulang agar objek ubus package LuCI terdaftar; gagal pasang dicoba lagi boot berikutnya, log di /root/dzawrt-packages/install.log.
 - Rootfs besar perlu perluasan partisi sesudah pasang eMMC bila mau memakai seluruh eMMC.
 - Password bawaan root/root hanya login pertama; WAJIB ganti segera.
 EOF
