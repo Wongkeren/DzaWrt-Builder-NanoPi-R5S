@@ -416,6 +416,48 @@ with tempfile.TemporaryDirectory() as _td:
     check('tinyfm symlink rootfs ke root',
           _link.is_symlink() and _link.readlink().as_posix() == '/'
           and _link.is_dir() and len(os.listdir(_link)) > 0)
+    # Regresi blank server-side: root_path langsung '/.' (bukan symlink
+    # rootfs, bukan '/' yang dipangkas rtrim jadi kosong), scandir tanpa
+    # gerbang is_readable, session/log php.ini eksplisit.
+    _init = (pathlib.Path(_td) / 'etc/init.d/tinyfilemanager').read_text()
+    _idx = (pathlib.Path(_td) /
+            'www/tinyfilemanager/index.php').read_bytes()
+    check('tinyfm root_path langsung dot',
+          r"\1 '/.';" in _init and 'DOCUMENT_ROOT' not in _init)
+    check('tinyfm scandir tanpa gerbang is_readable',
+          b'TinyFM scandir gagal' in _idx
+          and b'is_readable($path)' not in _idx)
+    check('tinyfm php.ini session dan log',
+          'session.save_path' in _phpini.read_text()
+          and 'error_log = /tmp/php-error.log' in _phpini.read_text())
+    # Render nyata bila php tersedia: config use_auth=false root_path
+    # '/.' harus menampilkan baris folder root, bukan tabel kosong.
+    import shutil as _sh, subprocess as _sp, time as _time
+    import urllib.request as _url
+    _php = _sh.which('php')
+    if _php:
+        _www = pathlib.Path(_td) / 'www'
+        (_www / 'tinyfilemanager/config.php').write_text(
+            "<?php $use_auth=false; $root_path='/.'; "
+            "$root_url='tinyfilemanager/rootfs'; ?>\n")
+        _srv = _sp.Popen([_php, '-d', 'memory_limit=16M', '-S',
+                          '127.0.0.1:18099', '-t', str(_www)],
+                         stdout=_sp.DEVNULL, stderr=_sp.DEVNULL)
+        try:
+            _html = ''
+            for _ in range(30):
+                try:
+                    _html = _url.urlopen(
+                        'http://127.0.0.1:18099/tinyfilemanager/?p=',
+                        timeout=2).read().decode(errors='replace')
+                    break
+                except Exception:
+                    _time.sleep(0.2)
+            check('tinyfm render daftar root tampil',
+                  'fa-folder-o' in _html and 'Folder is empty' not in _html
+                  and '</tfoot>' in _html)
+        finally:
+            _srv.terminate()
 
 # Paritas package dengan builder STB HG680P: package aplikasi/utilitas
 # bersama wajib ada di semua profil dan cabang; yang boleh berbeda hanya
