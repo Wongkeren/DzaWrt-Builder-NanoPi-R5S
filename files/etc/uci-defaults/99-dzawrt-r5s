@@ -14,6 +14,15 @@ if [ -f /etc/usb-mode.json ]; then
   sed -i -e '/413c:81d7/,+5d' /etc/usb-mode.json
 fi
 printf 'root\nroot\n' | passwd root >/dev/null 2>&1
+# Terminal web ttyd (menu LuCI Services > Terminal): hanya LAN,
+# login root wajib password, sama seperti kebiasaan LuCI/SSH.
+if [ -f /etc/config/ttyd ]; then
+  uci set ttyd.@ttyd[0].interface='@lan' 2>/dev/null
+  uci set ttyd.@ttyd[0].command='/bin/login' 2>/dev/null
+  uci commit ttyd 2>/dev/null
+  /etc/init.d/ttyd enable 2>/dev/null
+  /etc/init.d/ttyd start 2>/dev/null
+fi
 [ -d /www/luci-static/material ] && uci set luci.main.mediaurlbase='/luci-static/material' && uci commit luci
 # Tethering HP otomatis metric 20 zona wan. eth1 hanya dipakai bila
 # belum menjadi device WAN/LAN bawaan R5S, agar port kedua tidak bentrok.
