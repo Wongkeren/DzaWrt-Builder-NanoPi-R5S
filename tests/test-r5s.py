@@ -206,7 +206,7 @@ _spec = importlib.util.spec_from_file_location(
     'inject_packages', root / 'scripts/inject-packages.py')
 _pkg = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_pkg)
-check('first-boot verifikasi backend panel+jarviswrt',
+check('boot pertama verifikasi backend panel+jarviswrt',
       '[ -x /usr/bin/dzawrt ]' in _pkg.INSTALL
       and 'VERIFIKASI GAGAL: panel dzawrt' in _pkg.INSTALL
       and _pkg.CHOICES['optimasi_starlink']
@@ -242,7 +242,7 @@ check('rencana tomato ipk cabang 24 terpaku',
           'luci-app-tomato-tunnel_1.8.2_aarch64_generic.ipk',
           'tomato-tunnel-xray_26.11.9_aarch64_generic.ipk']
       and ipk[0][3].startswith('ef16746e'))
-check('first-boot core openclash ke clash_meta',
+check('boot pertama core openclash ke clash_meta',
       '/etc/openclash/core/clash_meta' in mod.INSTALL
       and 'apk add --allow-untrusted /root/dzawrt-apps/*.apk' in mod.INSTALL
       and 'opkg install /root/dzawrt-apps/*.ipk' in mod.INSTALL)
@@ -255,14 +255,14 @@ pilihan = ('nikki=on,openclash=off,tomato=off,adguard=on,'
            'modemdata=selalu')
 notes = run(['bash', str(root / 'scripts/make-notes.sh'), 'official',
              '25.12.6', '25.12.6', '2048', 'wwand', pilihan]).stdout
-for kata in ['OpenWrt official 25.12.6', 'partisi rootfs 2048 MiB',
+for kata in ['OpenWrt Official 25.12.6', 'partisi rootfs 2048 MiB',
              'Aplikasi terpilih: Nikki, AdGuard Home, Panel DzaWrt, '
              'Optimasi Starlink',
              'Aplikasi tidak dipilih (tidak tertanam): OpenClash, '
-             'Tomato Tunnel + add-on xray, JarvisWrt (saklar Remote bawaan OFF)',
+             'Tomato Tunnel + tambahan xray, JarvisWrt (saklar Remote bawaan OFF)',
              'modemdata tertanam pada cabang 25 (dilewati di 24, tidak ada .ipk)', 'manajer_modem=wwand',
              pilihan, '## Update / isi', '## Kelemahan / belum teruji',
-             'step by step', 'login root/root', 'WAJIB ganti',
+             'langkah demi langkah', 'login root/root', 'WAJIB ganti',
              'Dibuat oleh DzaWrt', 'Tailscale']:
     check(f'notes pilihan berisi {kata[:44]}', kata in notes)
 notes2 = run(['bash', str(root / 'scripts/make-notes.sh'), 'immortal',
@@ -272,7 +272,7 @@ notes2 = run(['bash', str(root / 'scripts/make-notes.sh'), 'immortal',
               'modemdata=selalu']).stdout
 check('notes pilihan lain berubah sesuai isi',
       'ImmortalWrt 25.12.2' in notes2 and 'rootfs 512 MiB' in notes2
-      and 'Aplikasi terpilih: OpenClash, Tomato Tunnel + add-on xray, '
+      and 'Aplikasi terpilih: OpenClash, Tomato Tunnel + tambahan xray, '
           'JarvisWrt' in notes2
       and 'Manajer modem terpilih: ModemManager' in notes2
       and 'Optimasi Starlink' in notes2.split('tidak tertanam):')[1]
@@ -299,7 +299,7 @@ check('DESKRIPSI hanya cabang 24 dan 25',
       'cabang 24 dan 25 saja' in deskripsi
       and 'nikki/openclash (24 .ipk, 25 .apk)' in deskripsi)
 check('notes sumber hanya 24/25',
-      'OpenWrt official (25.12.6 / 24.10.8)' in notes
+      'OpenWrt Official (25.12.6 / 24.10.8)' in notes
       and 'ImmortalWrt (25.12.2 / 24.10.7)' in notes
       and 'tersedia 24/25' in notes)
 
@@ -342,7 +342,7 @@ r2 = run(build + ['immortal-24.10.7', '1024', 'wwand', 'profil=starlink'])
 check('starlink wwand 24 immortal tidak gagal', r2.returncode == 0
       and 'tanpa-modem' in r2.stdout and 'PERINGATAN: wwand' not in r2.stderr)
 check('workflow profil umum/starlink', 'profil:' in wf and 'options: [umum, starlink]' in wf
-      and 'profil starlink abaikan saja (skip' in wf)
+      and 'profil starlink abaikan saja' in wf)
 # TinyFM: mode executable dipaksa (checkout 644 semua).
 _tiny = (root / 'scripts/inject-tinyfm.py').read_text()
 check('tinyfm mode executable dipaksa',

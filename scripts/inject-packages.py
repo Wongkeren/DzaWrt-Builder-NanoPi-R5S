@@ -16,7 +16,7 @@ CHOICES = {
 }
 DEFAULTS = {'panel_dzawrt': 'true', 'jarviswrt': 'false', 'optimasi_starlink': 'false'}
 INSTALL = '''#!/bin/sh
-# Pasang satu-satu offline; rpcd/uhttpd di-restart agar objek ubus terdaftar (tanpa itu RPCError).
+# Pasang satu-satu offline; rpcd/uhttpd dimulai ulang agar objek ubus terdaftar (tanpa itu RPCError).
 # Gagal -> exit 1 agar uci-defaults dicoba lagi boot berikutnya.
 LOG=/root/dzawrt-packages/install.log
 mkdir -p /root/dzawrt-packages
@@ -104,7 +104,7 @@ def main(argv):
     if dry:
         print(f'Rencana: ambil {",".join(pkgs)} dari release '
               f'latest-package-{version} repo {REPO}, verifikasi SHA256, '
-              f'tanam ke /root/dzawrt-packages + pemasang first-boot.')
+              f'tanam ke /root/dzawrt-packages + pemasang boot pertama.')
         print('Dry-run: tanpa jaringan, tidak ada berkas ditulis.')
         return 0
     ext = 'apk' if version.startswith('25.') else 'ipk'

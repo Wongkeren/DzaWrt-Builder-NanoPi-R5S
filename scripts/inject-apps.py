@@ -21,7 +21,7 @@ OPENCLASH = [
     ('luci-app-openclash-0.48.002.apk',
      'https://github.com/vernesong/OpenClash/releases/download/v0.48.002/luci-app-openclash-0.48.002.apk',
      'f7ebbd43f9be15c5e6df26e5d0c03d50d0bb8f7fa4cc0d2c2bf048b08c0b155b'),
-    # Core mihomo: diekstrak first-boot ke /etc/openclash/core/clash_meta.
+    # Core mihomo: diekstrak saat boot pertama ke /etc/openclash/core/clash_meta.
     ('mihomo-linux-arm64-v1.19.35.gz',
      'https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-linux-arm64-v1.19.35.gz',
      'c905e5b269be631c0b0335ea23e26693d168f01ffc6bedcd818f6e7fa86fcf94'),
@@ -232,7 +232,7 @@ def main(argv):
         ag.write_text(ADGUARD_DEFAULTS)
         ag.chmod(0o755)
     print(f'{len(list(dest.iterdir()))} berkas aplikasi tertanam di '
-          f'/root/dzawrt-apps + pemasang first-boot offline')
+          f'/root/dzawrt-apps + pemasang boot pertama offline')
     return 0
 
 
