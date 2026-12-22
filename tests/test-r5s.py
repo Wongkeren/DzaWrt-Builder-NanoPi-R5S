@@ -491,5 +491,16 @@ for _args in [['official-25.12.6', '1024', 'wwand'],
           and 'https-dns-proxy' not in _tok
           and len(_tok) == len(set(_tok)))
 
+# Boot pertama tidak boleh menggantung: install package di uci-defaults
+# (S10boot, sebelum network/LuCI) wajib timeout + stdin tertutup, dan
+# reload rpcd/uhttpd hanya bila service-nya sudah hidup.
+_inj = (root / 'scripts/inject-packages.py').read_text()
+check('install boot pertama timeout+stdin tertutup',
+      'timeout 300 apk add' in _inj and 'timeout 300 opkg install' in _inj
+      and _inj.count('</dev/null') >= 4
+      and 'pidof rpcd' in _inj and 'pidof uhttpd' in _inj)
+check('ttyd enable saja di uci-defaults',
+      'ttyd start' not in (root / 'files/etc/uci-defaults/99-dzawrt-r5s').read_text())
+
 print(f'{sum(ok)}/{len(ok)} lulus')
 sys.exit(0 if all(ok) else 1)

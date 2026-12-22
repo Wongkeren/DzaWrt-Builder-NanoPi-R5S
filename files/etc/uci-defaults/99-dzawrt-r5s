@@ -20,8 +20,9 @@ if [ -f /etc/config/ttyd ]; then
   uci set ttyd.@ttyd[0].interface='@lan' 2>/dev/null
   uci set ttyd.@ttyd[0].command='/bin/login' 2>/dev/null
   uci commit ttyd 2>/dev/null
+  # Enable saja: uci-defaults jalan di S10boot sebelum network;
+  # ttyd naik sendiri lewat S99ttyd sesudah LAN siap.
   /etc/init.d/ttyd enable 2>/dev/null
-  /etc/init.d/ttyd start 2>/dev/null
 fi
 [ -d /www/luci-static/material ] && uci set luci.main.mediaurlbase='/luci-static/material' && uci commit luci
 # Tethering HP otomatis metric 20 zona wan. eth1 hanya dipakai bila
