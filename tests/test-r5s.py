@@ -190,6 +190,17 @@ for _args in [['official-25.12.6', '1024', 'wwand'],
     check('ttyd+luci-app-ttyd di PACKAGES ' + ' '.join(_args),
           r.returncode == 0 and 'ttyd' in _line.split()
           and 'luci-app-ttyd' in _line.split())
+# Attended Sysupgrade: semua profil dan cabang.
+for _args in [['official-25.12.6', '1024', 'wwand'],
+              ['official-24.10.8', '1024', 'modemmanager'],
+              ['official-25.12.6', '2048', 'wwand', 'profil=starlink'],
+              ['official-24.10.8', '2048', 'modemmanager', 'profil=starlink']]:
+    r = run(build + ['--dry-run'] + _args)
+    _line = next((l for l in r.stdout.splitlines()
+                  if l.startswith('PACKAGES')), '')
+    check('luci-app-attendedsysupgrade di PACKAGES ' + ' '.join(_args),
+          r.returncode == 0
+          and 'luci-app-attendedsysupgrade' in _line.split())
 _uci = (root / 'files/etc/uci-defaults/99-dzawrt-r5s').read_text()
 check('ttyd boot pertama hanya LAN + login root',
       "ttyd.@ttyd[0].interface='@lan'" in _uci
