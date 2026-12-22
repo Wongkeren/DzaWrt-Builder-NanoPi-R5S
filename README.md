@@ -23,6 +23,49 @@ Builder firmware NanoPi R5S cabang 24 dan 25 saja, dengan pilihan workflow yang 
 - **modemdata tertanam pada cabang 25 (dilewati di 24, tidak ada .ipk)** (menu data modem LuCI, salinan vendor `files/root/dzawrt-apps-vendor/`), tanpa centang.
 - **wwand auto-fix tertanam**: profil umum + manajer modem `wwand` menanam auto-fix panel DzaWrt (`dzawrt-wwan-autofix`, hotplug USB/usbmisc/net, init boot `S99`, usb-mode cleaner) dan mengaktifkannya sendiri saat boot pertama, termasuk bila panel dimatikan. Profil starlink ringan dan pilihan `modemmanager` tidak memasangnya.
 - **ModemManager auto-fix tertanam**: profil umum + manajer modem `modemmanager` menanam auto-fix DzaWrt (`dzawrt-mm-autofix`, hotplug USB/usbmisc/net, init boot `S99`, usb-mode cleaner) dan mengaktifkannya sendiri saat boot pertama. Fungsinya mengutamakan deteksi QMI/MBIM/NCM untuk modem USB adapter: memastikan layanan ModemManager berjalan, memuat driver net modem, memperbaiki `device` interface ke sysfs path yang benar, mengubah interface PPP/3G (`ppp0`) menjadi proto `modemmanager` bila modem menyediakan port net QMI/MBIM/NCM (APN pengguna dipertahankan), dan membuat interface `wwan` bila belum ada. PPP hanya cadangan terakhir bila modem memang tidak punya QMI/MBIM/NCM. Profil starlink ringan dan pilihan `wwand` tidak memasangnya. Entri Huawei ME909s `12d1:15c1` dan Dell DW5821e `413c:81d7` juga dibuang dari `usb-mode.json` saat boot pertama.
+
+### Modem QMI/NCM/MBIM yang entri usb-modeswitch-nya dihapus
+
+Penjelasan untuk pemula: modem di daftar ini adalah kartu modem (M.2/mPCIe) yang dipakai lewat adapter USB. Kartu seperti ini tidak punya mode storage/CD-ROM, jadi tidak perlu di-switch. Di data usb-modeswitch, entri mereka bertuliskan `Configuration=0`, yang artinya "jangan disentuh, cari konfigurasi MBIM". Masalahnya, `usbmode` di OpenWrt tidak memahami arti khusus itu dan benar-benar menulis konfigurasi 0 ke modem. Akibatnya modem yang sudah dalam mode QMI/NCM/MBIM hilang, muncul lagi, lalu hilang lagi berputar-putar dan susah terdeteksi. Karena itu builder ini menghapus semua entri `"config": 0` dari `/etc/usb-mode.json` saat boot pertama dan saat modem dicolok. Entri dongle yang memang harus di-switch dari mode storage (berisi pesan switch/`msg`) tidak dihapus, karena dongle seperti itu justru butuh modeswitch agar modemnya muncul.
+
+| ID USB | Modem | Protokol |
+| --- | --- | --- |
+| `12d1:1570` | Huawei ME906E | MBIM/NCM |
+| `12d1:1571` | Huawei EM820W | NCM |
+| `12d1:1572` | Huawei MU733 | NCM |
+| `12d1:1573` | Huawei ME909u-521 | MBIM |
+| `12d1:15bb` | Huawei ME936 | MBIM/NCM |
+| `12d1:15c0` | Huawei ME906C | MBIM/NCM |
+| `12d1:15c1` | Huawei ME906, ME909, ME909s | MBIM/NCM |
+| `12d1:15f0` | Huawei MU736 | NCM |
+| `12d1:1c25` | Huawei MU709s-2 | NCM |
+| `413c:81a2` | Dell DW5806 | QMI/MBIM |
+| `413c:81a3` | Dell DW5570 | QMI/MBIM |
+| `413c:81a4` | Dell DW5570e | QMI/MBIM |
+| `413c:81a8` | Dell DW5808 | QMI/MBIM |
+| `413c:81b1` | Dell DW5809e | QMI/MBIM |
+| `413c:81b3` | Dell DW5809e | QMI/MBIM |
+| `413c:81d7` | Dell DW5821e | MBIM |
+| `413c:81e0` | Dell DW5821e-eSIM | MBIM |
+| `03f0:0857` | HP lt4220 | MBIM |
+| `03f0:371d` | HP un2430 | QMI |
+| `03f0:4b1d` | HP hs2434 | QMI/NCM |
+| `03f0:4e1d` | HP lt4111 | QMI/MBIM |
+| `03f0:521d` | HP hs3110 | QMI/NCM |
+| `03f0:531d` | HP hs3120 | QMI/NCM |
+| `03f0:541d` | HP hs3114 | QMI/NCM |
+| `03f0:581d` | HP hs4112 | QMI/NCM |
+| `03f0:631d` | HP lt4225 | MBIM |
+| `03f0:641d` | HP lt4226 | MBIM |
+| `03f0:681d` | HP lt4227 | MBIM |
+| `03f0:911d` | HP lt4211 | MBIM |
+| `03f0:931d` | HP lt4110 | QMI/MBIM |
+| `03f0:9a1d` | HP lt4114 | QMI/MBIM |
+| `03f0:9d1d` | HP lt4120 | QMI/MBIM |
+| `03f0:a31d` | HP lt4132 | MBIM |
+
+Pembersihannya generik berdasarkan pola `"config": 0`, bukan hanya daftar di atas, jadi ID kartu modem lain dengan pola yang sama di data yang lebih baru ikut bersih. Sierra Wireless EM/MC, Quectel EC/EM/RM, Fibocom, Telit, ZTE, dan Lenovo EM tidak punya entri `config: 0` di data usb-modeswitch, jadi tidak ada yang dihapus untuk mereka; entri switch dongle storage mereka tetap dipertahankan.
+
 - Nikki/OpenClash/Tomato tersedia 24/25 (`.ipk` upstream terpaku SHA256 cabang 24, `.apk` cabang 25; Nikki v1.27.0). modemdata dan wwand hanya cabang 25; di 24 modemdata dilewati dan wwand otomatis diganti ModemManager (profil umum); profil starlink tanpa modem sama sekali, pilihan manajer modem diabaikan total.
 - Aplikasi terpilih diunduh upstream terpaku SHA256, ditanam di overlay `/root/dzawrt-apps`, dan terpasang offline saat boot pertama; package panel/JarvisWrt/Optimasi Starlink dari Builder Package per format (`.ipk` 24, `.apk` 25) di `/root/dzawrt-packages`. Semua centang package mati = tidak unduh package.
 - Dependensi resmi per aplikasi ditanam via ImageBuilder, sama daftar builder STB.

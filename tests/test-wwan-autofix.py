@@ -45,9 +45,10 @@ def main():
             dst.write_bytes(f.read_bytes())
         (r / 'etc').mkdir(exist_ok=True)
         (r / 'etc/usb-mode.json').write_text(json.dumps({
-            '12d1:15c1': {'*': {'Configuration': 0}},
-            '413c:81d7': {'*': {'Configuration': 0}},
-            '1234:5678': {'*': {'Configuration': 0}},
+            '12d1:15c1': {'*': {'msg': [], 'config': 0}},
+            '413c:81d7': {'*': {'msg': [], 'config': 0}},
+            '1234:5678': {'*': {'msg': [0]}},
+            '1199:901f': {'*': {'msg': [], 'config': 1}},
         }, indent=1))
         env = dict(os.environ, DZAWRT_ROOT=str(r))
         for _ in range(2):
@@ -60,6 +61,7 @@ def main():
         assert '12d1:15c1' not in cleaned
         assert '413c:81d7' not in cleaned
         assert '1234:5678' in cleaned
+        assert '1199:901f' in cleaned
     print('PASS setup-idempotent-usbmode')
     print('ALL PASS')
 
