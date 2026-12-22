@@ -8,7 +8,7 @@ Builder firmware NanoPi R5S cabang 24 dan 25 saja, dengan pilihan workflow yang 
 
 | Pilihan | Isi | Bawaan |
 |---|---|---|
-| `sumber` | `official-24.10.8`, `official-25.12.6`, `immortal-24.10.7`, `immortal-25.12.2` | `official-25.12.6` |
+| `sumber` | `official-24.10.8`, `official-25.12.7`, `immortal-24.10.7`, `immortal-25.12.2` | `official-25.12.7` |
 | `profil` | `umum` seperti biasa; `starlink` ringan khusus Starlink (Optimasi Starlink + AdGuard Home + JarvisWrt/Tailscale + Panel DzaWrt, tanpa modem) | `umum` |
 | `manajer_modem` | **Hanya profil umum**: `wwand` atau `modemmanager` (pilih satu). **Profil starlink abaikan saja** — pilihan ini tidak dipakai dan tidak menggagalkan build, termasuk wwand di cabang 24 | `wwand` |
 | `rootfs_mib` | `512`, `1024`, `2048`, `4096` MiB | `1024` |
@@ -85,7 +85,7 @@ Penjelasan untuk pemula: versi kernel pada `uname -r` adalah versi kernel sebena
 - Package modem dasar tertanam: USB modeswitch, QMI/MBIM/NCM/Huawei-NCM/CDC-Ether/RNDIS/CDC-Subset/CDC-EEM/Sierra/HSO, serial option/wwan/qualcomm/sierrawireless, ACM, uqmi/umbim, luci-proto-qmi/mbim/ncm, comgt/chat, rmnet (wwand), MHI (bus/pci-generic/net/wwan-ctrl/wwan-mbim) untuk modul PCIe/M.2, plus modemdata selalu pada cabang 25, dilewati di 24.
 - **Adapter mandiri LAN-to-LAN** (modem/CPE 4G/5G keluar port LAN): colok kabel LAN modem ke port **WAN** R5S, WAN DHCP bawaan OpenWrt langsung dapat IP dari modem; tethering HP USB `tether_usb0` DHCP metric 20 juga disiapkan. Batas jujur: modem 5G tertentu butuh daya USB cukup dan mode USB yang benar di modulnya; belum teruji di semua modem/adapter asli.
 - Catatan release hasil build mencerminkan pilihan persis: sumber/versi, partisi rootfs, aplikasi terpilih dan tidak terpilih, manajer modem, modemdata, update, kelemahan/belum teruji, syarat + langkah langkah demi langkah, dan login root/root wajib ganti.
-- Hasil `dzawrt-nanopi-r5s-<official/immortal>-<versi>-<ext4/squashfs>-sysupgrade.img.gz` (nama dibedakan per sumber+versi agar unduhan Official/ImmortalWrt tidak sama) dan `SHA256SUMS.txt` di Release baru bertag unik per profil+sumber+versi (`nanopi-r5s-umum-official-25.12.6-<tanggal>-run<id>`, `nanopi-r5s-starlink-official-25.12.6-<tanggal>-run<id>`, dan seterusnya); Release lama tetap tersimpan di GitHub; builder tidak pernah menghapus atau menimpa hasil apa pun, penghapusan hanya manual oleh pemilik repo.
+- Hasil `dzawrt-nanopi-r5s-<official/immortal>-<versi>-<ext4/squashfs>-sysupgrade.img.gz` (nama dibedakan per sumber+versi agar unduhan Official/ImmortalWrt tidak sama) dan `SHA256SUMS.txt` di Release baru bertag unik per profil+sumber+versi (`nanopi-r5s-umum-official-25.12.7-<tanggal>-run<id>`, `nanopi-r5s-starlink-official-25.12.7-<tanggal>-run<id>`, dan seterusnya); Release lama tetap tersimpan di GitHub; builder tidak pernah menghapus atau menimpa hasil apa pun, penghapusan hanya manual oleh pemilik repo.
 
 ## Cara kerja
 1. Pilihan workflow divalidasi dulu (sumber cabang 24/25; Nikki/OpenClash 24 .ipk / 25 .apk; modemdata/wwand hanya cabang 25); kombinasi tidak didukung gagal jelas sebelum unduh.
@@ -104,7 +104,7 @@ Penjelasan untuk pemula: versi kernel pada `uname -r` adalah versi kernel sebena
 7. AdGuard Home bila terpilih: selesaikan wizard, DNS port 5353 dan web UI port 3000.
 8. eMMC hanya sesudah microSD terbukti stabil.
 
-Dry-run lokal tanpa jaringan: `bash scripts/build-r5s.sh --dry-run official-25.12.6 1024 wwand nikki=true jarviswrt=true` mencetak rencana pilihan, package ImageBuilder, dan unduhan terpaku SHA256.
+Dry-run lokal tanpa jaringan: `bash scripts/build-r5s.sh --dry-run official-25.12.7 1024 wwand nikki=true jarviswrt=true` mencetak rencana pilihan, package ImageBuilder, dan unduhan terpaku SHA256.
 
 ## Catatan penting / kelemahan
 - Jangan campur upgrade antar sumber (official ↔ ImmortalWrt) dengan simpan pengaturan; pindah sumber = pasang bersih.

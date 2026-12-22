@@ -14,11 +14,11 @@ def dry(*args):
 
 
 def main():
-    assert 'wwan_autofix=on' in dry('official-25.12.6', '1024', 'wwand')
+    assert 'wwan_autofix=on' in dry('official-25.12.7', '1024', 'wwand')
     assert 'wwan_autofix=off' in dry(
-        'official-25.12.6', '1024', 'modemmanager')
+        'official-25.12.7', '1024', 'modemmanager')
     assert 'wwan_autofix=off' in dry(
-        'official-25.12.6', '1024', 'wwand', 'profil=starlink')
+        'official-25.12.7', '1024', 'wwand', 'profil=starlink')
     print('PASS rencana-umum-wwand-saja')
 
     uci = (ROOT / 'files/etc/uci-defaults/99-dzawrt-r5s').read_text()

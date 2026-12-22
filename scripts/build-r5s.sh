@@ -24,7 +24,7 @@ for a in "$@"; do
     *) POS+=("$a") ;;
   esac
 done
-PILIH="${POS[0]:-official-25.12.6}"
+PILIH="${POS[0]:-official-25.12.7}"
 ROOTFS_MIB="${POS[1]:-1024}"
 MODEM="${POS[2]:-wwand}"
 bool() { # nama nilai -> on/off, gagal bila tidak dikenal
@@ -53,9 +53,9 @@ else
   case "$MODEM" in wwand|modemmanager) ;; *) echo "Manajer modem tidak dikenal: $MODEM"; exit 1;; esac
 fi
 case "$PILIH" in
-  official-25.12.6) SUMBER=official; VERSI=25.12.6; PREFIX=openwrt;    BASE=https://downloads.openwrt.org/releases;    PKGVER=25.12.6 ;;
+  official-25.12.7) SUMBER=official; VERSI=25.12.7; PREFIX=openwrt;    BASE=https://downloads.openwrt.org/releases;    PKGVER=25.12.7 ;;
   official-24.10.8) SUMBER=official; VERSI=24.10.8; PREFIX=openwrt;    BASE=https://downloads.openwrt.org/releases;    PKGVER=24.10.8 ;;
-  immortal-25.12.2) SUMBER=immortal; VERSI=25.12.2; PREFIX=immortalwrt; BASE=https://downloads.immortalwrt.org/releases; PKGVER=25.12.6 ;;
+  immortal-25.12.2) SUMBER=immortal; VERSI=25.12.2; PREFIX=immortalwrt; BASE=https://downloads.immortalwrt.org/releases; PKGVER=25.12.7 ;;
   immortal-24.10.7) SUMBER=immortal; VERSI=24.10.7; PREFIX=immortalwrt; BASE=https://downloads.immortalwrt.org/releases; PKGVER=24.10.8 ;;
   *) echo "Pilihan tidak dikenal: $PILIH"; exit 1 ;;
 esac

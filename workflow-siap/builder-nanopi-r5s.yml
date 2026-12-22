@@ -10,8 +10,8 @@ on:
       sumber:
         description: Sumber dan versi
         type: choice
-        default: official-25.12.6
-        options: [official-24.10.8, official-25.12.6, immortal-24.10.7, immortal-25.12.2]
+        default: official-25.12.7
+        options: [official-24.10.8, official-25.12.7, immortal-24.10.7, immortal-25.12.2]
       manajer_modem:
         description: Manajer modem HANYA profil umum (wwand hanya 25; 24 otomatis ModemManager) — profil starlink abaikan saja (tidak dipakai, tidak menggagalkan build)
         type: choice

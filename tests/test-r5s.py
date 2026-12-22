@@ -43,7 +43,7 @@ for py in ['scripts/inject-packages.py', 'scripts/inject-apps.py']:
 # --- Workflow: pilihan sama builder STB ---
 wf = (root / 'workflow-siap/builder-nanopi-r5s.yml').read_text()
 for kata in ['sumber:', 'rootfs_mib:', 'manajer_modem:', 'workflow_dispatch',
-             'official-24.10.8', 'official-25.12.6', 'immortal-24.10.7',
+             'official-24.10.8', 'official-25.12.7', 'immortal-24.10.7',
              'immortal-25.12.2', 'Nikki (24 .ipk, 25 .apk)',
              'OpenClash (24 .ipk, 25 .apk)',
              'publish-latest.sh']:
@@ -96,7 +96,7 @@ for name, sha in pins.items():
 
 # --- Dry-run pilihan tanpa jaringan ---
 build = ['bash', str(root / 'scripts/build-r5s.sh'), '--dry-run']
-r = run(build + ['official-25.12.6', '1024', 'wwand'])
+r = run(build + ['official-25.12.7', '1024', 'wwand'])
 check('dry-run bawaan 25 wwand lulus', r.returncode == 0)
 check('dry-run bawaan modemdata selalu + panel saja',
       'modemdata=selalu' in r.stdout and 'panel_dzawrt=on' in r.stdout
@@ -106,7 +106,7 @@ check('dry-run bawaan deps modemdata, tanpa deps aplikasi mati',
       and 'ruby-yaml' not in r.stdout)
 check('dry-run tanpa jaringan dinyatakan', 'tanpa jaringan' in r.stdout)
 
-r = run(build + ['official-25.12.6', '2048', 'modemmanager',
+r = run(build + ['official-25.12.7', '2048', 'modemmanager',
                  'nikki=true', 'openclash=true', 'tomato=true',
                  'adguard=true', 'jarviswrt=true',
                  'optimasi_starlink=true',
@@ -147,7 +147,7 @@ check('konflik dnsmasq/ip dibuang, manajer tunggal',
       and not ({'modemmanager', 'luci-proto-modemmanager'} & set(_tok)
                and {'ucode-mod-struct', 'kmod-rmnet'} & set(_tok)))
 
-r = run(build + ['official-25.12.6', '1024', 'wwand', 'panel_dzawrt=false'])
+r = run(build + ['official-25.12.7', '1024', 'wwand', 'panel_dzawrt=false'])
 check('dry-run semua package mati tidak unduh package',
       r.returncode == 0 and 'tidak unduh apa pun' in r.stdout
       and 'RENCANA unduh' not in r.stdout)
@@ -180,9 +180,9 @@ check('cabang lama ditolak jelas', r.returncode != 0
 check('workflow tanpa cabang lama', ('%d.05' % 23) not in wf)
 
 # ttyd + menu LuCI Terminal: semua profil dan cabang.
-for _args in [['official-25.12.6', '1024', 'wwand'],
+for _args in [['official-25.12.7', '1024', 'wwand'],
               ['official-24.10.8', '1024', 'modemmanager'],
-              ['official-25.12.6', '2048', 'wwand', 'profil=starlink'],
+              ['official-25.12.7', '2048', 'wwand', 'profil=starlink'],
               ['official-24.10.8', '2048', 'modemmanager', 'profil=starlink']]:
     r = run(build + ['--dry-run'] + _args)
     _line = next((l for l in r.stdout.splitlines()
@@ -191,9 +191,9 @@ for _args in [['official-25.12.6', '1024', 'wwand'],
           r.returncode == 0 and 'ttyd' in _line.split()
           and 'luci-app-ttyd' in _line.split())
 # Attended Sysupgrade: semua profil dan cabang.
-for _args in [['official-25.12.6', '1024', 'wwand'],
+for _args in [['official-25.12.7', '1024', 'wwand'],
               ['official-24.10.8', '1024', 'modemmanager'],
-              ['official-25.12.6', '2048', 'wwand', 'profil=starlink'],
+              ['official-25.12.7', '2048', 'wwand', 'profil=starlink'],
               ['official-24.10.8', '2048', 'modemmanager', 'profil=starlink']]:
     r = run(build + ['--dry-run'] + _args)
     _line = next((l for l in r.stdout.splitlines()
@@ -209,12 +209,12 @@ check('ttyd boot pertama hanya LAN + login root',
 
 # --- inject-apps/inject-packages langsung ---
 r = run([sys.executable, str(root / 'scripts/inject-apps.py'),
-         '--dry-run', '25.12.6', '/tmp/overlay-uji', '-'])
+         '--dry-run', '25.12.7', '/tmp/overlay-uji', '-'])
 check('inject-apps semua off hanya modemdata',
       r.returncode == 0 and 'RENCANA unduh' not in r.stdout
       and r.stdout.count('RENCANA salin [modemdata]') == 2)
 r = run([sys.executable, str(root / 'scripts/inject-packages.py'),
-         '--dry-run', '25.12.6', '/tmp/overlay-uji', '-'])
+         '--dry-run', '25.12.7', '/tmp/overlay-uji', '-'])
 check('inject-packages semua off tidak unduh',
       r.returncode == 0 and 'tidak unduh apa pun' in r.stdout)
 r = run([sys.executable, str(root / 'scripts/inject-packages.py'),
@@ -224,7 +224,7 @@ check('inject-packages filter jarviswrt saja',
       and 'jarviswrt' in r.stdout.split('->')[1].split(', format')[0]
       and 'dzawrt' not in r.stdout.split('->')[1].split(', format')[0])
 r = run([sys.executable, str(root / 'scripts/inject-packages.py'),
-         '--dry-run', '25.12.6', '/tmp/overlay-uji', 'optimasi_starlink'])
+         '--dry-run', '25.12.7', '/tmp/overlay-uji', 'optimasi_starlink'])
 check('inject-packages filter optimasi_starlink saja',
       r.returncode == 0
       and 'optimasi-starlink,luci-app-optimasi-starlink'
@@ -254,7 +254,7 @@ with tempfile.TemporaryDirectory() as td:
     ov = pathlib.Path(td) / 'files'
     (ov / 'root/dzawrt-apps-vendor').mkdir(parents=True)
     r = run([sys.executable, str(root / 'scripts/inject-apps.py'),
-             '25.12.6', str(ov), 'adguard'])
+             '25.12.7', str(ov), 'adguard'])
     check('inject-apps nyata adguard: modemdata tersalin, tanpa unduh',
           r.returncode == 0
           and sorted(p.name for p in (ov / 'root/dzawrt-apps').glob('*.apk'))
@@ -265,7 +265,7 @@ with tempfile.TemporaryDirectory() as td:
           and (ov / 'etc/uci-defaults/97-dzawrt-adguard').exists()
           and not (ov / 'root/dzawrt-apps-vendor').exists())
     r = run([sys.executable, str(root / 'scripts/inject-packages.py'),
-             '25.12.6', str(ov), '-'])
+             '25.12.7', str(ov), '-'])
     check('inject-packages nyata semua off: tidak ada berkas package',
           r.returncode == 0
           and not (ov / 'root/dzawrt-packages').exists())
@@ -292,8 +292,8 @@ pilihan = ('nikki=on,openclash=off,tomato=off,adguard=on,'
            'jarviswrt=off,panel_dzawrt=on,optimasi_starlink=on,'
            'modemdata=selalu')
 notes = run(['bash', str(root / 'scripts/make-notes.sh'), 'official',
-             '25.12.6', '25.12.6', '2048', 'wwand', pilihan]).stdout
-for kata in ['OpenWrt Official 25.12.6', 'partisi rootfs 2048 MiB',
+             '25.12.7', '25.12.7', '2048', 'wwand', pilihan]).stdout
+for kata in ['OpenWrt Official 25.12.7', 'partisi rootfs 2048 MiB',
              'Aplikasi terpilih: Nikki, AdGuard Home, Panel DzaWrt, '
              'Optimasi Starlink',
              'Aplikasi tidak dipilih (tidak tertanam): OpenClash, '
@@ -304,7 +304,7 @@ for kata in ['OpenWrt Official 25.12.6', 'partisi rootfs 2048 MiB',
              'Dibuat oleh DzaWrt', 'Tailscale']:
     check(f'notes pilihan berisi {kata[:44]}', kata in notes)
 notes2 = run(['bash', str(root / 'scripts/make-notes.sh'), 'immortal',
-              '25.12.2', '25.12.6', '512', 'modemmanager',
+              '25.12.2', '25.12.7', '512', 'modemmanager',
               'nikki=off,openclash=on,tomato=on,adguard=off,'
               'jarviswrt=on,panel_dzawrt=off,optimasi_starlink=off,'
               'modemdata=selalu']).stdout
@@ -337,7 +337,7 @@ check('DESKRIPSI hanya cabang 24 dan 25',
       'cabang 24 dan 25 saja' in deskripsi
       and 'nikki/openclash (24 .ipk, 25 .apk)' in deskripsi)
 check('notes sumber hanya 24/25',
-      'OpenWrt Official (25.12.6 / 24.10.8)' in notes
+      'OpenWrt Official (25.12.7 / 24.10.8)' in notes
       and 'ImmortalWrt (25.12.2 / 24.10.7)' in notes
       and 'tersedia 24/25' in notes)
 
@@ -388,7 +388,7 @@ check('adguard 24: LuCI DzaWrt 1.0.2-r1 vendor direncanakan',
       'luci-app-adguardhome_1.0.2-r1_all.ipk' in r24.stdout
       and '3aaccaff475d5db5c0d5c27e5e8243e9790282a3f6b553b695365d7cff09025c'
       in r24.stdout)
-r25 = run(build + ['official-25.12.6', '2048', 'wwand', 'profil=starlink'])
+r25 = run(build + ['official-25.12.7', '2048', 'wwand', 'profil=starlink'])
 _pk25 = next((l for l in r25.stdout.splitlines()
               if l.startswith('PACKAGES')), '')
 check('adguard 25 starlink: luci resmi tetap di PACKAGES',
@@ -479,9 +479,9 @@ with tempfile.TemporaryDirectory() as _td:
 # bersama wajib ada di semua profil dan cabang; yang boleh berbeda hanya
 # package sistem/perangkat. https-dns-proxy dan filter lama tidak masuk.
 PARITAS = "luci luci-theme-material ttyd luci-app-ttyd luci-app-attendedsysupgrade php8 php8-cgi php8-fastcgi php8-fpm php8-mod-session php8-mod-ctype php8-mod-fileinfo php8-mod-zip php8-mod-iconv php8-mod-mbstring rtl8188fu-firmware wpad-mbedtls iw wifi-scripts wireless-regdb dnsmasq-full nftables iptables-nft ip6tables-nft iptables-mod-filter ip-full ca-bundle curl wget-ssl jsonfilter flock bash yq kmod-dummy kmod-inet-diag kmod-nft-socket kmod-nft-tproxy kmod-tun coreutils coreutils-base64 coreutils-mkfifo coreutils-nohup coreutils-sha256sum coreutils-stat coreutils-timeout conntrack blkid block-mount dosfstools e2fsprogs fdisk htop inotifywait kmod-fs-exfat kmod-fs-ext4 kmod-fs-ntfs3 kmod-usb-net-ipheth kmod-usb-storage kmod-usb-storage-uas libimobiledevice libimobiledevice-utils losetup lsblk mkf2fs nano parted picocom ppp ppp-mod-pppoe resize2fs tar usb-modeswitch usbmuxd usbutils uuidgen zoneinfo-asia".split()
-for _args in [['official-25.12.6', '1024', 'wwand'],
+for _args in [['official-25.12.7', '1024', 'wwand'],
               ['official-24.10.8', '1024', 'modemmanager'],
-              ['official-25.12.6', '2048', 'wwand', 'profil=starlink'],
+              ['official-25.12.7', '2048', 'wwand', 'profil=starlink'],
               ['official-24.10.8', '2048', 'modemmanager', 'profil=starlink'],
               ['immortal-25.12.2', '1024', 'wwand'],
               ['immortal-24.10.7', '1024', 'modemmanager']]:

@@ -93,11 +93,11 @@ def dry(*args):
 
 
 def main():
-    assert 'mm_autofix=on' in dry('official-25.12.6', '1024', 'modemmanager')
+    assert 'mm_autofix=on' in dry('official-25.12.7', '1024', 'modemmanager')
     assert 'mm_autofix=on' in dry('official-24.10.8', '1024', 'wwand')
-    assert 'mm_autofix=off' in dry('official-25.12.6', '1024', 'wwand')
+    assert 'mm_autofix=off' in dry('official-25.12.7', '1024', 'wwand')
     assert 'mm_autofix=off' in dry(
-        'official-25.12.6', '1024', 'modemmanager', 'profil=starlink')
+        'official-25.12.7', '1024', 'modemmanager', 'profil=starlink')
     print('PASS rencana-umum-modemmanager-saja')
 
     base = ROOT / 'scripts/mm-autofix'
