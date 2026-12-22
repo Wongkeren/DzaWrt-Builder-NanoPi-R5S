@@ -35,7 +35,7 @@ Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
 - Image sysupgrade NanoPi R5S (RK3568, target rockchip/armv8, profil friendlyarm_nanopi-r5s) dari ImageBuilder $NAMA $VERSI, partisi rootfs $MIB MiB.
 - Sumber/versi terpilih: $SUMBER-$VERSI (package DzaWrt format $PKGVER). Partisi rootfs terpilih: $MIB MiB.
 - Profil build: **$PROFIL**. Nama file image: \`dzawrt-nanopi-r5s-${PROFIL}-${SUMBER}-${VERSI}...-sysupgrade.img.gz\` (dibedakan per profil+sumber+versi agar unduhan tidak sama namanya).
-- Tiap run menerbitkan Release baru bertag unik per profil+sumber+versi (nanopi-r5s-$PROFIL-$SUMBER-$VERSI-tanggal-run); Release lama tetap tersimpan di GitHub dan tidak dihapus.
+- Tiap run menerbitkan Release baru bertag unik per profil+sumber+versi (nanopi-r5s-$PROFIL-$SUMBER-$VERSI-tanggal-run); Release lama tetap tersimpan di GitHub; builder tidak pernah menghapus atau menimpa hasil apa pun, penghapusan hanya manual oleh pemilik repo.
 - Aplikasi terpilih: $TERPILIH. $([ "$PROFIL" = starlink ] && echo "Profil Starlink ringan: Optimasi Starlink + AdGuard Home + JarvisWrt/Tailscale + Panel DzaWrt saja; package/manajer modem dan modemdata tidak masuk." || echo "modemdata tertanam pada cabang 25 (dilewati di 24, tidak ada .ipk), terpasang offline saat boot pertama.")
 - Aplikasi tidak dipilih (tidak tertanam): $TIDAK.
 - Pilihan mentah workflow: \`$PILIHAN\`, manajer_modem=$MODEM.
