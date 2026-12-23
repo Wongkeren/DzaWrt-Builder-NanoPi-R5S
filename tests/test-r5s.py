@@ -297,34 +297,74 @@ check('uci-defaults adguard tidak mengarahkan dnsmasq sebelum wizard',
       and 'dzawrt-adguard-dns-guard' in mod.ADGUARD_GUARD_INIT
       and 'START=18' in mod.ADGUARD_GUARD_INIT)
 
-# --- Notes mencerminkan pilihan terpilih ---
-pilihan = ('nikki=on,openclash=off,tomato=off,adguard=on,'
+# --- Notes: hanya pembaruan perangkat, format tetap ---
+# Judul perangkat+profil+versi, What's new (Inggris), Pembaruan
+# (Indonesia, isi sama), pilihan centang persis, SHA256SUMS.
+# Tanpa kelemahan/kelebihan/belum teruji/peringatan, tanpa tautan
+# unduhan di badan, tanpa baris dobel.
+pilihan = ('profil=umum,nikki=on,openclash=off,tomato=off,adguard=on,'
            'jarviswrt=off,panel_dzawrt=on,optimasi_starlink=on,'
-           'modemdata=selalu')
+           'tinyfilemanager=on,alat_tambahan=off,modemdata=selalu-25')
 notes = run(['bash', str(root / 'scripts/make-notes.sh'), 'official',
              '25.12.7', '25.12.7', '2048', 'wwand', pilihan]).stdout
-for kata in ['OpenWrt Official 25.12.7', 'partisi rootfs 2048 MiB',
-             'Aplikasi terpilih: Nikki, AdGuard Home, Panel DzaWrt, '
-             'Optimasi Starlink',
-             'Aplikasi tidak dipilih (tidak tertanam): OpenClash, '
-             'Tomato Tunnel + tambahan xray, JarvisWrt (saklar Remote bawaan OFF)',
-             'modemdata tertanam pada cabang 25 (dilewati di 24, tidak ada .ipk)', 'manajer_modem=wwand',
-             pilihan, '## Update / isi', '## Kelemahan / belum teruji',
-             'langkah demi langkah', 'login root/root', 'WAJIB ganti',
-             'Dibuat oleh DzaWrt', 'Tailscale']:
+for kata in ['# NanoPi R5S umum — OpenWrt Official 25.12.7',
+             "## What's new", 'Boot fix:', '## Pembaruan',
+             'Perbaikan boot:', '## Selected options / Pilihan terpilih',
+             '- Profile / Profil: umum',
+             '- Source / Sumber: OpenWrt Official 25.12.7',
+             '- Rootfs: 2048 MiB',
+             '- Modem manager / Manajer modem: wwand',
+             '- modemdata: selalu-25',
+             '- [x] Nikki (`nikki`)', '- [ ] OpenClash (`openclash`)',
+             '- [x] AdGuard Home (`adguard`)',
+             '- [ ] JarvisWrt (`jarviswrt`)',
+             '- [x] Panel DzaWrt (`panel_dzawrt`)',
+             '- [x] Optimasi Starlink (`optimasi_starlink`)',
+             '- [x] Tiny File Manager + PHP (`tinyfilemanager`)',
+             '(`alat_tambahan`)', '## SHA256SUMS', '`SHA256SUMS.txt`']:
     check(f'notes pilihan berisi {kata[:44]}', kata in notes)
+check('notes alat tambahan tidak dicentang persis',
+      '- [ ] Extra tools' in notes)
 notes2 = run(['bash', str(root / 'scripts/make-notes.sh'), 'immortal',
               '25.12.2', '25.12.7', '512', 'modemmanager',
-              'nikki=off,openclash=on,tomato=on,adguard=off,'
+              'profil=umum,nikki=off,openclash=on,tomato=on,adguard=off,'
               'jarviswrt=on,panel_dzawrt=off,optimasi_starlink=off,'
-              'modemdata=selalu']).stdout
+              'tinyfilemanager=off,alat_tambahan=on,'
+              'modemdata=selalu-25']).stdout
 check('notes pilihan lain berubah sesuai isi',
-      'ImmortalWrt 25.12.2' in notes2 and 'rootfs 512 MiB' in notes2
-      and 'Aplikasi terpilih: OpenClash, Tomato Tunnel + tambahan xray, '
-          'JarvisWrt' in notes2
-      and 'Manajer modem terpilih: ModemManager' in notes2
-      and 'Optimasi Starlink' in notes2.split('tidak tertanam):')[1]
-          .splitlines()[0])
+      '# NanoPi R5S umum — ImmortalWrt 25.12.2' in notes2
+      and '- Rootfs: 512 MiB' in notes2
+      and '- [x] OpenClash (`openclash`)' in notes2
+      and '- [x] Tomato Tunnel + xray (`tomato`)' in notes2
+      and '- [x] JarvisWrt (`jarviswrt`)' in notes2
+      and '- [ ] Panel DzaWrt (`panel_dzawrt`)' in notes2
+      and '- Modem manager / Manajer modem: ModemManager' in notes2)
+notes3 = run(['bash', str(root / 'scripts/make-notes.sh'), 'official',
+              '25.12.7', '25.12.7', '2048', 'tanpa-modem',
+              'profil=starlink,nikki=off,openclash=off,tomato=off,'
+              'adguard=on,jarviswrt=off,panel_dzawrt=on,'
+              'optimasi_starlink=on,tinyfilemanager=off,'
+              'alat_tambahan=off,modemdata=off']).stdout
+check('notes starlink centang persis tanpa modem',
+      '# NanoPi R5S starlink — OpenWrt Official 25.12.7' in notes3
+      and '- Modem manager / Manajer modem: none (Starlink profile)'
+          in notes3
+      and '- modemdata: off' in notes3
+      and 'RNDIS/CDC-Ether' in notes3)
+for nama_notes, teks_notes in [('notes', notes), ('notes2', notes2),
+                               ('notes3', notes3)]:
+    rendah = teks_notes.lower()
+    for kata in ['kelemahan', 'weakness', 'kelebihan', 'belum teruji',
+                 'untested', 'peringatan', 'warning', 'download',
+                 'http://', 'https://', 'releases/tag']:
+        check(f'{nama_notes} tanpa {kata}', kata not in rendah)
+    baris = [b for b in teks_notes.splitlines() if b.strip()]
+    check(f'{nama_notes} tanpa baris dobel', len(baris) == len(set(baris)))
+    check(f'{nama_notes} urutan bagian persis',
+          teks_notes.index("## What's new")
+          < teks_notes.index('## Pembaruan')
+          < teks_notes.index('## Selected options')
+          < teks_notes.index('## SHA256SUMS'))
 
 # --- README + deskripsi awal mencerminkan pilihan ---
 readme = (root / 'README.md').read_text()
@@ -347,10 +387,9 @@ check('README hanya cabang 24 dan 25',
 check('DESKRIPSI hanya cabang 24 dan 25',
       'cabang 24 dan 25 saja' in deskripsi
       and 'nikki/openclash (24 .ipk, 25 .apk)' in deskripsi)
-check('notes sumber hanya 24/25',
-      'OpenWrt Official (25.12.7 / 24.10.8)' in notes
-      and 'ImmortalWrt (25.12.2 / 24.10.7)' in notes
-      and 'tersedia 24/25' in notes)
+check('notes menyebut versi build ini persis saja',
+      'OpenWrt Official 25.12.7' in notes
+      and '24.10.8' not in notes and 'ImmortalWrt' not in notes)
 
 # --- Tanpa nama pribadi / merek asisten di berkas publik ---
 publik = ''
@@ -571,9 +610,9 @@ with _tf.TemporaryDirectory() as _td:
                   '25.12.8', '25.12.8', '1024', 'wwand',
                   'profil=umum,nikki=off,openclash=off,tomato=off,adguard=off,jarviswrt=off,panel_dzawrt=on,optimasi_starlink=off,modemdata=selalu-25'])
     check('notes simulasi menyebut 25.12.8 persis',
-          'OpenWrt Official 25.12.8' in _notes.stdout
-          and 'nanopi-r5s-umum-official-25.12.8' in _notes.stdout
-          and 'patch terbaru terdeteksi otomatis saat Run' in _notes.stdout)
+          '# NanoPi R5S umum — OpenWrt Official 25.12.8' in _notes.stdout
+          and 'releases/tag' not in _notes.stdout
+          and 'https://' not in _notes.stdout)
 
 
 # Pilihan ringan: TinyFM+PHP dan alat tambahan mengikuti centang persis.
