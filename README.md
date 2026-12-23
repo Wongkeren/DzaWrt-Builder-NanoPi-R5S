@@ -9,7 +9,7 @@ Builder firmware NanoPi R5S cabang 24 dan 25 saja, dengan pilihan workflow yang 
 | Pilihan | Isi | Bawaan |
 |---|---|---|
 | `sumber` | `official-24.10.8`, `official-25.12.7` (patch terbaru terdeteksi otomatis saat Run; bila 25.12.8 rilis otomatis memakai 25.12.8), `immortal-24.10.7`, `immortal-25.12.2` | `official-25.12.7` |
-| `profil` | `umum` seperti biasa; `starlink` ringan khusus Starlink (Optimasi Starlink + AdGuard Home + JarvisWrt/Tailscale + Panel DzaWrt, tanpa modem) | `umum` |
+| `profil` | `umum` seperti biasa; `starlink` tanpa manajer modem/modemdata, tethering HP USB RNDIS/CDC-Ether tetap; aplikasi mengikuti centang persis, tidak dicentang tidak masuk image | `umum` |
 | `manajer_modem` | **Hanya profil umum**: `wwand` atau `modemmanager` (pilih satu). **Profil starlink abaikan saja** — pilihan ini tidak dipakai dan tidak menggagalkan build, termasuk wwand di cabang 24 | `wwand` |
 | `rootfs_mib` | `512`, `1024`, `2048`, `4096` MiB | `1024` |
 | `nikki` | Nikki + core mihomo-meta (24 .ipk, 25 .apk) | mati |
@@ -126,7 +126,7 @@ Package `optimasi-starlink` + `luci-app-optimasi-starlink` 1.0-r7, pilihan bawaa
 
 JarvisWrt terpilih: package Tailscale terpasang otomatis, saklar Remote tetap OFF, login manual dengan `tailscale up`.
 
-Profil build NanoPi: **umum** seperti biasa, atau **starlink** ringan khusus Starlink (Optimasi Starlink + AdGuard Home + JarvisWrt/Tailscale + Panel DzaWrt saja; package/manajer modem dan modemdata tidak masuk, dish colok LAN ke WAN). Release dan nama file terpisah per profil.
+Profil build NanoPi: **umum** seperti biasa, atau **starlink** (tanpa manajer modem/modemdata, tethering HP USB tetap, dish colok LAN ke WAN; aplikasi mengikuti centang persis — yang tidak dicentang, termasuk Panel DzaWrt/JarvisWrt/Optimasi Starlink/AdGuard Home, benar-benar tidak masuk image). Release dan nama file terpisah per profil.
 
 Terminal web `ttyd` + `luci-app-ttyd` tertanam di semua profil (umum dan starlink) dan cabang (24 dan 25): menu LuCI Services > Terminal, hanya dari LAN dan login root wajib password. Attended Sysupgrade `luci-app-attendedsysupgrade` juga tertanam di semua profil dan cabang: menu LuCI System > Attended Sysupgrade. Peringatan: menu itu memakai ASU resmi upstream, jadi upgrade lewat menu tersebut menghasilkan image resmi OpenWrt/ImmortalWrt dan package DzaWrt custom (panel, JarvisWrt, Optimasi Starlink, auto-fix modem) bisa hilang; menu itu pilihan pengguna, bukan jalur upgrade DzaWrt utama. Jalur upgrade DzaWrt utama tetap image Release builder ini. Tiny File Manager tertanam (menu NAS > Tiny File Manager). Auth Tiny File Manager mati bawaan (use_auth=0) sejak boot pertama, tanpa login admin/admin terpisah; menu LuCI tetap di balik login LuCI, tetapi akses langsung /tinyfilemanager/ dari LAN ikut terbuka tanpa login, jadi jangan buka port web router ke WAN. Daftar file root langsung tampil habis flash (root_path langsung '/.', scandir tanpa gerbang is_readable, stat baris file cast aman, cache translasi, php.ini memory_limit 16M + session.save_path /tmp + log error PHP /tmp/php-error.log).
 - DNS bawaan memakai dnsmasq-full meneruskan ke upstream WAN (atau AdGuard Home bila dipilih dan diaktifkan); https-dns-proxy tidak disertakan.

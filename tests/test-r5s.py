@@ -368,12 +368,45 @@ check('modemmanager tanpa wwand deps', 'modemmanager' in mm
 check('wwand apk tertanam',
       len(list((root / 'files/root/wwand-packages').glob('*.apk.b64'))) == 7)
 
-r = run(build + ['official-24.10.8', '1024', 'wwand', 'profil=starlink', 'nikki=true', 'openclash=true', 'tomato=true'])
-check('profil starlink ringan tanpa modem', r.returncode == 0
+# Profil starlink mengikuti centang persis: tidak dicentang = package
+# benar-benar tidak masuk, dicentang (termasuk nikki/openclash/tomato)
+# = masuk. Starlink hanya berarti tanpa manajer modem/modemdata.
+r = run(build + ['official-25.12.7', '2048', 'wwand', 'profil=starlink',
+                 'nikki=false', 'openclash=false', 'tomato=false',
+                 'adguard=false', 'jarviswrt=false', 'panel_dzawrt=false',
+                 'optimasi_starlink=false'])
+_pk = next((l for l in r.stdout.splitlines() if l.startswith('PACKAGES')), '')
+check('starlink semua off: tanpa panel/jarviswrt/optimasi/adguard', r.returncode == 0
+      and 'adguard=off' in r.stdout and 'jarviswrt=off' in r.stdout
+      and 'panel_dzawrt=off' in r.stdout and 'optimasi_starlink=off' in r.stdout
+      and 'Package DzaWrt terpilih: (tidak ada)' in r.stdout
+      and 'Aplikasi terpilih: (tidak ada)' in r.stdout
+      and 'adguardhome' not in _pk.split() and 'tailscale' not in _pk.split()
+      and 'sqm-scripts' not in _pk.split() and 'modemdata=off' in r.stdout
+      and 'kmod-usb-net-rndis' in _pk.split()
+      and 'kmod-usb-net-cdc-ether' in _pk.split()
+      and 'kmod-usb-net-qmi-wwan' not in r.stdout
+      and 'modemmanager' not in r.stdout and 'sms-tool' not in r.stdout)
+r = run(build + ['official-25.12.7', '2048', 'wwand', 'profil=starlink',
+                 'adguard=true', 'panel_dzawrt=false'])
+_pk = next((l for l in r.stdout.splitlines() if l.startswith('PACKAGES')), '')
+check('starlink hanya adguard on: hanya adguard yang masuk', r.returncode == 0
+      and 'adguard=on' in r.stdout and 'jarviswrt=off' in r.stdout
+      and 'panel_dzawrt=off' in r.stdout and 'optimasi_starlink=off' in r.stdout
+      and 'Aplikasi terpilih: adguard' in r.stdout
+      and 'Package DzaWrt terpilih: (tidak ada)' in r.stdout
+      and 'adguardhome' in _pk.split() and 'luci-app-adguardhome' in _pk.split()
+      and 'tailscale' not in _pk.split() and 'sqm-scripts' not in _pk.split())
+r = run(build + ['official-25.12.7', '1024', 'wwand', 'panel_dzawrt=false'])
+check('umum panel off: panel tidak masuk', r.returncode == 0
+      and 'panel_dzawrt=off' in r.stdout
+      and 'Package DzaWrt terpilih: (tidak ada)' in r.stdout)
+r = run(build + ['official-24.10.8', '1024', 'wwand', 'profil=starlink', 'nikki=true', 'openclash=true', 'tomato=true', 'adguard=true', 'jarviswrt=true', 'optimasi_starlink=true'])
+check('profil starlink centang aplikasi tetap masuk, tanpa modem', r.returncode == 0
       and 'profil=starlink' in r.stdout and 'adguard=on' in r.stdout
       and 'jarviswrt=on' in r.stdout and 'optimasi_starlink=on' in r.stdout
-      and 'nikki=off' in r.stdout and 'openclash=off' in r.stdout
-      and 'tomato=off' in r.stdout and 'modemdata=off' in r.stdout
+      and 'nikki=on' in r.stdout and 'openclash=on' in r.stdout
+      and 'tomato=on' in r.stdout and 'modemdata=off' in r.stdout
       and 'tailscale' in r.stdout and 'adguardhome' in r.stdout
       and 'kmod-usb-net-qmi-wwan' not in r.stdout
       and 'modemmanager' not in r.stdout and 'sms-tool' not in r.stdout)
@@ -381,7 +414,7 @@ check('starlink abaikan modem total', 'manajer modem: tanpa-modem' in r.stdout
       and 'wwand' not in r.stdout.split('PACKAGES ImageBuilder:')[1].splitlines()[0])
 # AdGuard cabang 24: feed resmi tidak punya luci-app-adguardhome, jadi
 # PACKAGES hanya inti adguardhome + LuCI DzaWrt 1.0.2-r1 vendor tertanam.
-r24 = run(build + ['official-24.10.8', '2048', 'wwand', 'profil=starlink'])
+r24 = run(build + ['official-24.10.8', '2048', 'wwand', 'profil=starlink', 'adguard=true'])
 _pk24 = next((l for l in r24.stdout.splitlines()
               if l.startswith('PACKAGES')), '')
 check('adguard 24 starlink: inti saja di PACKAGES, tanpa luci resmi',
@@ -391,7 +424,7 @@ check('adguard 24: LuCI DzaWrt 1.0.2-r1 vendor direncanakan',
       'luci-app-adguardhome_1.0.2-r1_all.ipk' in r24.stdout
       and '3aaccaff475d5db5c0d5c27e5e8243e9790282a3f6b553b695365d7cff09025c'
       in r24.stdout)
-r25 = run(build + ['official-25.12.7', '2048', 'wwand', 'profil=starlink'])
+r25 = run(build + ['official-25.12.7', '2048', 'wwand', 'profil=starlink', 'adguard=true'])
 _pk25 = next((l for l in r25.stdout.splitlines()
               if l.startswith('PACKAGES')), '')
 check('adguard 25 starlink: luci resmi tetap di PACKAGES',

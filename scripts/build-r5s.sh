@@ -44,9 +44,9 @@ OPTIMASI_STARLINK="$(bool optimasi_starlink "${OPTIMASI_STARLINK:-false}")"
 PROFIL="$(printf '%s' "${PROFIL:-umum}" | tr '[:upper:]' '[:lower:]')"
 case "$PROFIL" in umum|starlink) ;; *) echo "Profil tidak dikenal: $PROFIL (pilih umum/starlink)"; exit 1;; esac
 if [ "$PROFIL" = starlink ]; then
-  # Khusus Starlink ringan: isi tetap, modem tidak semua masuk.
-  NIKKI=off; OPENCLASH=off; TOMATO=off
-  ADGUARD=on; JARVISWRT=on; PANEL_DZAWRT=on; OPTIMASI_STARLINK=on
+  # Profil starlink hanya berarti tanpa manajer modem/modemdata.
+  # Semua aplikasi mengikuti centang persis: tidak dicentang berarti
+  # package-nya benar-benar tidak masuk image, dicentang berarti masuk.
   # Manajer modem diabaikan total, tidak menggagalkan build.
   MODEM=tanpa-modem
 else
