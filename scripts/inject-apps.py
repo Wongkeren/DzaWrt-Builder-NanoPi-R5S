@@ -75,33 +75,68 @@ ADGUARD_LUCI_24 = ('luci-app-adguardhome_1.0.2-r1_all.ipk',
                    '3aaccaff475d5db5c0d5c27e5e8243e9790282a3f6b553b695365d7cff09025c')
 
 INSTALL = '''#!/bin/sh
-# Pasang aplikasi tertanam offline; gagal tidak menggagalkan boot.
-LOG=/root/dzawrt-apps/install.log
-mkdir -p /root/dzawrt-apps
+# Pasang aplikasi tertanam offline di latar belakang sesudah LuCI.
+# Gagal -> exit bukan 0 dan penanda .installed tidak ditulis oleh
+# init S99, jadi pemasangan dicoba lagi boot berikutnya. Exit code
+# jujur ini tidak menggantung boot karena installer jalan di latar.
+APPS_DIR="${DZAWRT_APPS_DIR:-/root/dzawrt-apps}"
+LOG="${DZAWRT_APPS_LOG:-$APPS_DIR/install.log}"
+INIT_DIR="${DZAWRT_INIT_DIR:-/etc/init.d}"
+CORE_DIR="${DZAWRT_OPENCLASH_CORE_DIR:-/etc/openclash/core}"
+mkdir -p "$APPS_DIR"
+rc=0
 {
 echo "== Pasang aplikasi DzaWrt $(date) =="
-if ls /root/dzawrt-apps/*.apk >/dev/null 2>&1 && command -v apk >/dev/null 2>&1; then
-  timeout 600 apk add --allow-untrusted /root/dzawrt-apps/*.apk </dev/null
-  echo "apk rc=$?"
+found=0
+if ls "$APPS_DIR"/*.apk >/dev/null 2>&1; then
+  found=1
+  if command -v apk >/dev/null 2>&1; then
+    timeout 600 apk add --allow-untrusted "$APPS_DIR"/*.apk </dev/null
+    st=$?
+  else
+    echo "GAGAL: ada berkas .apk tetapi perintah apk tidak ditemukan"
+    st=1
+  fi
+  echo "apk rc=$st"
+  [ "$st" = 0 ] || rc=1
 fi
-if ls /root/dzawrt-apps/*.ipk >/dev/null 2>&1 && command -v opkg >/dev/null 2>&1; then
-  timeout 600 opkg install /root/dzawrt-apps/*.ipk </dev/null
-  echo "opkg rc=$?"
+if ls "$APPS_DIR"/*.ipk >/dev/null 2>&1; then
+  found=1
+  if command -v opkg >/dev/null 2>&1; then
+    timeout 600 opkg install "$APPS_DIR"/*.ipk </dev/null
+    st=$?
+  else
+    echo "GAGAL: ada berkas .ipk tetapi perintah opkg tidak ditemukan"
+    st=1
+  fi
+  echo "opkg rc=$st"
+  [ "$st" = 0 ] || rc=1
 fi
-if [ -f /root/dzawrt-apps/mihomo-linux-arm64-v1.19.35.gz ]; then
-  mkdir -p /etc/openclash/core
-  gunzip -c /root/dzawrt-apps/mihomo-linux-arm64-v1.19.35.gz > /etc/openclash/core/clash_meta.tmp \\
-    && mv /etc/openclash/core/clash_meta.tmp /etc/openclash/core/clash_meta \\
-    && chmod +x /etc/openclash/core/clash_meta
-  echo "core openclash rc=$?"
+if [ -f "$APPS_DIR/mihomo-linux-arm64-v1.19.35.gz" ]; then
+  found=1
+  mkdir -p "$CORE_DIR" && \\
+    timeout 120 gunzip -c "$APPS_DIR/mihomo-linux-arm64-v1.19.35.gz" </dev/null > "$CORE_DIR/clash_meta.tmp" && \\
+    mv "$CORE_DIR/clash_meta.tmp" "$CORE_DIR/clash_meta" && \\
+    chmod +x "$CORE_DIR/clash_meta"
+  st=$?
+  echo "core openclash rc=$st"
+  [ "$st" = 0 ] || rc=1
 fi
+# Tanpa berkas aplikasi berarti pilihan terpilih memang dipasang
+# lewat ImageBuilder (mis. inti AdGuard Home), bukan kegagalan.
+[ "$found" = 1 ] || echo "tidak ada berkas aplikasi tertanam untuk dipasang offline"
 # Aktifkan service terpilih saja; tidak start paksa (belum ada profil).
 for svc in nikki openclash tomato-tunnel tomato-tunnel-bot; do
-  [ -x "/etc/init.d/$svc" ] && /etc/init.d/$svc enable
+  if [ -x "$INIT_DIR/$svc" ]; then
+    timeout 30 "$INIT_DIR/$svc" enable </dev/null
+    st=$?
+    echo "enable $svc rc=$st"
+    [ "$st" = 0 ] || rc=1
+  fi
 done
-echo "== Selesai =="
+echo "== Selesai rc=$rc =="
 } >> "$LOG" 2>&1
-exit 0
+exit "$rc"
 '''
 
 # Installer jalan init S99 latar belakang sesudah network/LuCI,
@@ -111,30 +146,260 @@ INIT_APPS = """#!/bin/sh /etc/rc.common
 START=99
 STOP=10
 start() {
-  [ -f /root/dzawrt-apps/.installed ] && return 0
+  marker="${DZAWRT_FIRSTBOOT_MARKER:-/root/dzawrt-apps/.installed}"
+  installer="${DZAWRT_FIRSTBOOT_INSTALLER:-/usr/libexec/dzawrt-firstboot-apps}"
+  log="${DZAWRT_FIRSTBOOT_LOG:-/root/dzawrt-apps/install.log}"
+  [ -f "$marker" ] && return 0
   (
-    exec 9>/tmp/dzawrt-firstboot.lock
-    flock 9 2>/dev/null
-    [ -f /root/dzawrt-apps/.installed ] && exit 0
-    if timeout 900 /usr/libexec/dzawrt-firstboot-apps </dev/null; then
-      touch /root/dzawrt-apps/.installed
+    mkdir -p "$(dirname "$marker")" 2>/dev/null
+    # flock berbatas waktu: tiga installer berbagi satu lock dan tiap
+    # installer dibatasi timeout keras 900 detik, jadi antre terlama
+    # yang wajar dua installer penuh. flock -o menutup fd lock sebelum
+    # installer jalan, sehingga anak installer yang menggantung tidak
+    # mewarisi fd dan tidak mengunci installer boot berikutnya.
+    # Gagal lock/installer: penanda tidak ditulis, log jujur, dan
+    # installer dicoba lagi boot berikutnya tanpa menahan boot ini.
+    flock -w "${DZAWRT_FIRSTBOOT_LOCK_WAIT:-1920}" -E 75 -o \\
+      "${DZAWRT_FIRSTBOOT_LOCK:-/tmp/dzawrt-firstboot.lock}" \\
+      sh -c '
+        exec 3>&- 4>&- 5>&- 6>&- 7>&- 8>&- 9>&-
+        [ -f "$1" ] && exit 0
+        timeout "${DZAWRT_FIRSTBOOT_TIMEOUT:-900}" "$2" </dev/null
+        rc=$?
+        [ "$rc" = 0 ] && touch "$1"
+        exit "$rc"
+      ' sh "$marker" "$installer" </dev/null
+    rc=$?
+    if [ "$rc" != 0 ]; then
+      echo "== Installer aplikasi DzaWrt gagal rc=$rc $(date); penanda .installed tidak ditulis, dicoba lagi boot berikutnya ==" >> "$log" 2>/dev/null
     fi
+    exit "$rc"
   ) </dev/null >/dev/null 2>&1 &
   return 0
 }
 """
 
 ADGUARD_DEFAULTS = '''#!/bin/sh
-# AdGuard 127.0.0.1:5353 upstream dnsmasq (53); wizard: DNS 5353, web 3000.
+# Boot pertama: dnsmasq TIDAK diarahkan ke AdGuard 127.0.0.1#5353
+# sebelum wizard selesai dan listener menjawab. Penjaga
+# dzawrt-adguard-dns-guard yang memasang redirect itu sesudah
+# terkonfigurasi dan probe DNS menjawab, dan melepasnya bersih
+# bila AdGuard mati. Wizard: DNS port 5353, web UI port 3000.
 mkdir -p /etc/adguardhome/work
 uci set adguardhome.config.work_dir='/etc/adguardhome/work' 2>/dev/null
 uci commit adguardhome 2>/dev/null
-uci set dhcp.@dnsmasq[0].noresolv='1' 2>/dev/null
+# Bersihkan redirect basi dari image lama agar DNS boot pertama
+# kembali ke upstream WAN sampai AdGuard benar-benar siap.
 uci -q del_list dhcp.@dnsmasq[0].server='127.0.0.1#5353'
-uci add_list dhcp.@dnsmasq[0].server='127.0.0.1#5353'
+if [ -z "$(uci -q get dhcp.@dnsmasq[0].server 2>/dev/null)" ]; then
+  uci -q delete dhcp.@dnsmasq[0].noresolv
+fi
 uci commit dhcp 2>/dev/null
 exit 0
 '''
+
+# Penjaga DNS AdGuard Home: satu-satunya yang boleh mengarahkan
+# dnsmasq ke 127.0.0.1#5353, dan hanya sesudah YAML terkonfigurasi
+# (wizard selesai, dns port 5353) serta listener menjawab probe DNS
+# nyata berbatas waktu. Bila AdGuard mati/tidak menjawab, redirect
+# dilepas bersih dan DNS kembali ke upstream WAN lewat dnsmasq.
+ADGUARD_GUARD = r'''#!/bin/sh
+# Penjaga DNS AdGuard Home DzaWrt.
+# Mode: once (sekali periksa, lepas/pasang langsung), monitor
+# (periksa berkala di latar belakang), release (lepas redirect).
+UCI="${DZAWRT_AGH_UCI:-uci}"
+PORT="${DZAWRT_AGH_PORT:-5353}"
+SERVER="127.0.0.1#$PORT"
+LOG="${DZAWRT_AGH_LOG:-/root/dzawrt-adguard-dns.log}"
+STATE="${DZAWRT_AGH_STATE:-/tmp/dzawrt-adguard-dns-guard.fails}"
+PROBE_TIMEOUT="${DZAWRT_AGH_PROBE_TIMEOUT:-3}"
+INTERVAL="${DZAWRT_AGH_INTERVAL:-20}"
+FAIL_LIMIT="${DZAWRT_AGH_FAIL_LIMIT:-3}"
+DNSMASQ_INIT="${DZAWRT_AGH_DNSMASQ_INIT:-/etc/init.d/dnsmasq}"
+NC="${DZAWRT_AGH_NC:-nc}"
+
+log() { echo "$(date) penjaga-dns-adguard: $*" >> "$LOG" 2>/dev/null || true; }
+uci_get() { timeout 5 "$UCI" -q get "$1" </dev/null 2>/dev/null; }
+uci_write() { timeout 5 "$UCI" "$@" </dev/null >/dev/null 2>&1; }
+
+yaml_path() {
+  if [ -n "${DZAWRT_AGH_YAML:-}" ]; then echo "$DZAWRT_AGH_YAML"; return; fi
+  p="$(uci_get adguardhome.config.config)"
+  if [ -n "$p" ]; then echo "$p"; else echo /etc/adguardhome.yaml; fi
+}
+
+configured() {
+  y="$(yaml_path)"
+  [ -s "$y" ] || return 1
+  # Wizard selesai menulis YAML berisi bagian dns dengan port
+  # tujuan. Port lain berarti pengguna memilih port DNS sendiri;
+  # dnsmasq tidak diarahkan ke port yang tidak dipakai AdGuard.
+  awk -v want="$PORT" '
+    /^dns:[[:space:]]*$/ { indns=1; next }
+    /^[^[:space:]#]/ { indns=0 }
+    indns && /^[[:space:]]+port:[[:space:]]*[0-9]+/ {
+      v=$0; sub(/^[^:]*:[[:space:]]*/, "", v); sub(/[^0-9].*$/, "", v)
+      if (v == want) found=1
+    }
+    END { exit(found ? 0 : 1) }
+  ' "$y" 2>/dev/null
+}
+
+listener_bound() {
+  hex="$(printf '%04X' "$PORT" 2>/dev/null)" || return 1
+  # /proc/net/udp kolom local_address IP:PORT heksadesimal,
+  # state 07 berarti socket UDP terikat menunggu query.
+  awk -v p=":$hex" '$2 ~ p"$" && $4 == "07" { found=1 }
+    END { exit(found ? 0 : 1) }' \
+    /proc/net/udp /proc/net/udp6 2>/dev/null
+}
+
+probe() {
+  if ! command -v "$NC" >/dev/null 2>&1; then
+    # Tanpa nc, socket UDP terikat bukti terbaik yang tersedia.
+    listener_bound
+    return $?
+  fi
+  # Query DNS A example.com lewat TCP port AdGuard (listener DNS
+  # yang sama melayani UDP+TCP), id 0x1234, awalan panjang 29.
+  # Jawaban apa pun, termasuk SERVFAIL saat upstream mati,
+  # membuktikan listener menjawab. Berbatas waktu keras.
+  bytes="$(printf '\000\035\022\064\001\000\000\001\000\000\000\000\000\000\007example\003com\000\000\001\000\001' \
+    | timeout "$PROBE_TIMEOUT" "$NC" -w "$PROBE_TIMEOUT" 127.0.0.1 "$PORT" 2>/dev/null \
+    | head -c 14 | wc -c | tr -d ' ')"
+  [ "${bytes:-0}" -ge 14 ] 2>/dev/null
+}
+
+redirect_present() {
+  case " $(uci_get 'dhcp.@dnsmasq[0].server') " in
+    *" $SERVER "*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+reload_dnsmasq() {
+  # Hanya reload bila dnsmasq sudah jalan; sebelum itu dnsmasq
+  # membaca konfigurasi baru saat start berikutnya.
+  if [ -n "${DZAWRT_AGH_FORCE_RELOAD:-}" ] || pidof dnsmasq >/dev/null 2>&1; then
+    timeout 15 "$DNSMASQ_INIT" reload </dev/null >/dev/null 2>&1
+    return $?
+  fi
+  return 0
+}
+
+apply_redirect() {
+  changed=0
+  if ! redirect_present; then
+    uci_write add_list "dhcp.@dnsmasq[0].server=$SERVER" || return 1
+    changed=1
+  fi
+  if [ "$(uci_get 'dhcp.@dnsmasq[0].noresolv')" != 1 ]; then
+    uci_write set 'dhcp.@dnsmasq[0].noresolv=1' || return 1
+    changed=1
+  fi
+  [ "$changed" = 1 ] || return 0
+  uci_write commit dhcp || return 1
+  reload_dnsmasq || return 1
+  log "AdGuard terkonfigurasi dan menjawab di $SERVER; dnsmasq diarahkan ke AdGuard"
+}
+
+release_redirect() {
+  changed=0
+  if redirect_present; then
+    uci_write -q del_list "dhcp.@dnsmasq[0].server=$SERVER" || return 1
+    changed=1
+  fi
+  # noresolv hanya dilepas bila tidak ada server manual lain yang
+  # memang sengaja dipakai pengguna tanpa upstream WAN.
+  if [ -z "$(uci_get 'dhcp.@dnsmasq[0].server')" ] && \
+     [ "$(uci_get 'dhcp.@dnsmasq[0].noresolv')" = 1 ]; then
+    uci_write -q delete 'dhcp.@dnsmasq[0].noresolv' || return 1
+    changed=1
+  fi
+  [ "$changed" = 1 ] || return 0
+  uci_write commit dhcp || return 1
+  reload_dnsmasq || return 1
+  log "redirect $SERVER dilepas bersih; DNS kembali ke upstream WAN lewat dnsmasq"
+}
+
+check_once() {
+  # $1 = hysteresis: 1 berarti socket terikat tetapi belum menjawab
+  # ditoleransi beberapa siklus monitor sebelum redirect dilepas,
+  # agar restart singkat AdGuard tidak membuat DNS berayun.
+  if configured && probe; then
+    rm -f "$STATE" 2>/dev/null
+    if apply_redirect; then return 0; fi
+    log "GAGAL memasang redirect $SERVER; dicoba lagi siklus berikutnya"
+    return 1
+  fi
+  if [ "${1:-0}" = 1 ] && configured && listener_bound && redirect_present; then
+    fails=0
+    [ -f "$STATE" ] && fails="$(cat "$STATE" 2>/dev/null)"
+    case "$fails" in ''|*[!0-9]*) fails=0 ;; esac
+    fails=$((fails + 1))
+    echo "$fails" > "$STATE" 2>/dev/null
+    if [ "$fails" -lt "$FAIL_LIMIT" ]; then
+      log "AdGuard terikat di port $PORT tetapi belum menjawab probe ($fails/$FAIL_LIMIT); redirect dipertahankan sementara"
+      return 1
+    fi
+    log "AdGuard tidak menjawab probe $FAIL_LIMIT kali beruntun; redirect dilepas"
+  fi
+  rm -f "$STATE" 2>/dev/null
+  release_redirect || log "GAGAL melepas redirect $SERVER; dicoba lagi siklus berikutnya"
+  return 1
+}
+
+case "${1:-once}" in
+  once)
+    check_once 0
+    # Exit 0 hanya bila redirect terpasang dan AdGuard menjawab;
+    # keadaan aman tanpa redirect adalah exit 1 yang jujur.
+    ;;
+  release)
+    rm -f "$STATE" 2>/dev/null
+    release_redirect
+    ;;
+  monitor)
+    trap 'exit 0' TERM INT
+    cycles="${DZAWRT_AGH_MONITOR_CYCLES:-0}"
+    n=0
+    while :; do
+      check_once 1
+      n=$((n + 1))
+      [ "$cycles" != 0 ] && [ "$n" -ge "$cycles" ] && break
+      sleep "$INTERVAL" &
+      wait $!
+    done
+    ;;
+  *)
+    echo "Pemakaian: $0 once|monitor|release" >&2
+    exit 2
+    ;;
+esac
+'''
+
+ADGUARD_GUARD_INIT = """#!/bin/sh /etc/rc.common
+# Penjaga DNS AdGuard Home DzaWrt. START=18 membersihkan redirect
+# basi sebelum dnsmasq (S19) membaca konfigurasi, lalu monitor
+# latar belakang memasang redirect hanya sesudah wizard selesai
+# dan listener AdGuard menjawab, serta melepasnya bila mati.
+START=18
+STOP=10
+USE_PROCD=1
+GUARD="${DZAWRT_AGH_GUARD_BIN:-/usr/libexec/dzawrt-adguard-dns-guard}"
+start_service() {
+  timeout 15 "$GUARD" once </dev/null >/dev/null 2>&1
+  procd_open_instance
+  procd_set_param command "$GUARD" monitor
+  procd_set_param respawn 3600 5 5
+  procd_set_param stdout 0
+  procd_set_param stderr 0
+  procd_close_instance
+}
+stop_service() {
+  timeout 15 "$GUARD" release </dev/null >/dev/null 2>&1
+}
+"""
 
 
 def truthy(value):
@@ -208,11 +473,17 @@ def main(argv):
               f'sha256={sha} dari files/root/dzawrt-apps-vendor/')
     if 'adguard' in picked and version.startswith('25.'):
         print('AdGuard: package ImageBuilder adguardhome + '
-              'luci-app-adguardhome resmi + uci-defaults 97-dzawrt-adguard')
+              'luci-app-adguardhome resmi + uci-defaults 97-dzawrt-adguard '
+              '+ penjaga DNS dzawrt-adguard-dns-guard (redirect dnsmasq '
+              'ke 127.0.0.1#5353 hanya sesudah wizard selesai dan '
+              'listener menjawab)')
     elif 'adguard' in picked:
         print('AdGuard: package ImageBuilder adguardhome + LuCI AdGuard '
               f'Home 24 DzaWrt {ADGUARD_LUCI_24[0]} vendor tertanam '
-              f'sha256={ADGUARD_LUCI_24[1]} + uci-defaults 97-dzawrt-adguard')
+              f'sha256={ADGUARD_LUCI_24[1]} + uci-defaults 97-dzawrt-adguard '
+              '+ penjaga DNS dzawrt-adguard-dns-guard (redirect dnsmasq '
+              'ke 127.0.0.1#5353 hanya sesudah wizard selesai dan '
+              'listener menjawab)')
     if dry:
         print('Dry-run: tanpa jaringan, tidak ada berkas ditulis.')
         return 0
@@ -283,6 +554,15 @@ def main(argv):
         ag = defaults / '97-dzawrt-adguard'
         ag.write_text(ADGUARD_DEFAULTS)
         ag.chmod(0o755)
+        guard = overlay / 'usr/libexec/dzawrt-adguard-dns-guard'
+        guard.write_text(ADGUARD_GUARD)
+        guard.chmod(0o755)
+        ginit = overlay / 'etc/init.d/dzawrt-adguard-dns-guard'
+        ginit.write_text(ADGUARD_GUARD_INIT)
+        ginit.chmod(0o755)
+        glink = rcd / 'S18dzawrt-adguard-dns-guard'
+        glink.unlink(missing_ok=True)
+        glink.symlink_to('../init.d/dzawrt-adguard-dns-guard')
     print(f'{len(list(dest.iterdir()))} berkas aplikasi tertanam di '
           f'/root/dzawrt-apps + pemasang boot pertama offline')
     return 0

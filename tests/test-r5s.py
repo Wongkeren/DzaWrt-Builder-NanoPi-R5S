@@ -265,6 +265,8 @@ with tempfile.TemporaryDirectory() as td:
           and (ov / 'etc/rc.d/S99dzawrt-firstboot-apps').is_symlink()
           and not (ov / 'etc/uci-defaults/99-zz-dzawrt-apps').exists()
           and (ov / 'etc/uci-defaults/97-dzawrt-adguard').exists()
+          and (ov / 'usr/libexec/dzawrt-adguard-dns-guard').exists()
+          and (ov / 'etc/rc.d/S18dzawrt-adguard-dns-guard').is_symlink()
           and not (ov / 'root/dzawrt-apps-vendor').exists())
     r = run([sys.executable, str(root / 'scripts/inject-packages.py'),
              '25.12.7', str(ov), '-'])
@@ -283,11 +285,17 @@ check('rencana tomato ipk cabang 24 terpaku',
           'tomato-tunnel-xray_26.11.9_aarch64_generic.ipk']
       and ipk[0][3].startswith('ef16746e'))
 check('boot pertama core openclash ke clash_meta',
-      '/etc/openclash/core/clash_meta' in mod.INSTALL
-      and 'apk add --allow-untrusted /root/dzawrt-apps/*.apk' in mod.INSTALL
-      and 'opkg install /root/dzawrt-apps/*.ipk' in mod.INSTALL)
-check('uci-defaults adguard dnsmasq 53 ke 5353',
-      '127.0.0.1#5353' in mod.ADGUARD_DEFAULTS)
+      'DZAWRT_OPENCLASH_CORE_DIR:-/etc/openclash/core' in mod.INSTALL
+      and 'clash_meta' in mod.INSTALL
+      and 'apk add --allow-untrusted "$APPS_DIR"/*.apk' in mod.INSTALL
+      and 'opkg install "$APPS_DIR"/*.ipk' in mod.INSTALL
+      and 'exit "$rc"' in mod.INSTALL)
+check('uci-defaults adguard tidak mengarahkan dnsmasq sebelum wizard',
+      '127.0.0.1#5353' in mod.ADGUARD_DEFAULTS
+      and 'add_list' not in mod.ADGUARD_DEFAULTS
+      and "noresolv='1'" not in mod.ADGUARD_DEFAULTS
+      and 'dzawrt-adguard-dns-guard' in mod.ADGUARD_GUARD_INIT
+      and 'START=18' in mod.ADGUARD_GUARD_INIT)
 
 # --- Notes mencerminkan pilihan terpilih ---
 pilihan = ('nikki=on,openclash=off,tomato=off,adguard=on,'
@@ -535,7 +543,8 @@ for _args in [['official-25.12.7', '1024', 'wwand'],
 _inj = (root / 'scripts/inject-packages.py').read_text()
 check('installer S99 latar belakang, bukan uci-defaults S10',
       'START=99' in _pkg.INIT and '&' in _pkg.INIT
-      and 'flock' in _pkg.INIT and '.installed' in _pkg.INIT
+      and 'flock -w' in _pkg.INIT and '-o' in _pkg.INIT
+      and 'flock 9' not in _pkg.INIT and '.installed' in _pkg.INIT
       and 'dzawrt-firstboot-packages' in
       (root / 'scripts/inject-packages.py').read_text()
       and 'etc/uci-defaults/99-zz-dzawrt-packages' not in
@@ -565,6 +574,32 @@ with _tf.TemporaryDirectory() as _td:
           'OpenWrt Official 25.12.8' in _notes.stdout
           and 'nanopi-r5s-umum-official-25.12.8' in _notes.stdout
           and 'patch terbaru terdeteksi otomatis saat Run' in _notes.stdout)
+
+
+# Pilihan ringan: TinyFM+PHP dan alat tambahan mengikuti centang persis.
+_r = run(build + ['official-25.12.7', '1024', 'wwand',
+                  'tinyfilemanager=false', 'alat_tambahan=false'])
+_pkgs = _r.stdout.split('PACKAGES ImageBuilder:')[1].splitlines()[0].split()
+check('tinyfm+alat mati tidak masuk rootfs',
+      _r.returncode == 0 and not any(x.startswith('php8') for x in _pkgs)
+      and not ({'htop','nano','parted','e2fsprogs','fdisk','lsblk',
+                'resize2fs','dosfstools'} & set(_pkgs))
+      and 'tinyfilemanager=off,alat_tambahan=off' in _r.stdout)
+_r = run(build + ['official-25.12.7', '1024', 'wwand'])
+_pkgs = _r.stdout.split('PACKAGES ImageBuilder:')[1].splitlines()[0].split()
+check('tinyfm+alat bawaan tetap masuk',
+      'php8-fpm' in _pkgs and 'htop' in _pkgs and 'parted' in _pkgs)
+_r = run(build + ['official-25.12.7', '1024', 'wwand',
+                  'tinyfilemanager=true', 'alat_tambahan=false'])
+_pkgs = _r.stdout.split('PACKAGES ImageBuilder:')[1].splitlines()[0].split()
+check('tinyfm on alat off terpisah',
+      'php8-fpm' in _pkgs and 'htop' not in _pkgs)
+check('cache ImageBuilder terverifikasi SHA',
+      'DZAWRT_IB_CACHE' in (root / 'scripts/build-r5s.sh').read_text()
+      and 'actions/cache@v4' in wf)
+check('workflow tes tiap push ada',
+      (root / 'workflow-siap/tests.yml').exists()
+      and 'push:' in (root / 'workflow-siap/tests.yml').read_text())
 
 print(f'{sum(ok)}/{len(ok)} lulus')
 sys.exit(0 if all(ok) else 1)

@@ -18,7 +18,8 @@ CHOICES = {
 DEFAULTS = {'panel_dzawrt': 'true', 'jarviswrt': 'false', 'optimasi_starlink': 'false'}
 INSTALL = '''#!/bin/sh
 # Pasang satu-satu offline urutan dependensi; rpcd di-reload agar objek ubus terdaftar.
-# Gagal -> exit 1 agar uci-defaults dicoba lagi boot berikutnya.
+# Gagal -> exit bukan 0, penanda .installed tidak ditulis, dicoba lagi
+# boot berikutnya.
 LOG=/root/dzawrt-packages/install.log
 mkdir -p /root/dzawrt-packages
 rc=0
@@ -38,9 +39,8 @@ done
 for f in $files; do
   found=1
   case "$f" in
-    # Timeout + stdin tertutup wajib: script ini jalan di uci-defaults
-    # (S10boot, sebelum network/LuCI). Install/postinst yang menggantung
-    # tanpa batas membuat boot pertama berhenti dan LAN/LuCI tidak naik.
+    # Timeout + stdin tertutup wajib: install/postinst yang menggantung
+    # tanpa batas tidak boleh menahan installer boot pertama selamanya.
     *.apk) timeout 300 apk add --allow-untrusted "$f" </dev/null ;;
     *.ipk) timeout 300 opkg install "$f" </dev/null ;;
   esac
@@ -72,8 +72,7 @@ done
 rm -f /tmp/luci-indexcache.*
 rm -rf /tmp/luci-modulecache
 # rpcd cukup reload/SIGHUP, JANGAN restart (mematikan ubus/sesi).
-# Di uci-defaults rpcd biasanya belum jalan; ia memindai plugin
-# saat start sesudahnya. Verifikasi objek hanya bila rpcd hidup.
+# Verifikasi objek ubus hanya bila rpcd sudah hidup.
 pidof rpcd >/dev/null 2>&1 && timeout 10 /etc/init.d/rpcd reload </dev/null 2>/dev/null
 for f in /root/dzawrt-packages/luci-app-optimasi-starlink*; do
   [ -f "$f" ] || continue
@@ -100,14 +99,34 @@ INIT = """#!/bin/sh /etc/rc.common
 START=99
 STOP=10
 start() {
-  [ -f /root/dzawrt-packages/.installed ] && return 0
+  marker="${DZAWRT_FIRSTBOOT_MARKER:-/root/dzawrt-packages/.installed}"
+  installer="${DZAWRT_FIRSTBOOT_INSTALLER:-/usr/libexec/dzawrt-firstboot-packages}"
+  log="${DZAWRT_FIRSTBOOT_LOG:-/root/dzawrt-packages/install.log}"
+  [ -f "$marker" ] && return 0
   (
-    exec 9>/tmp/dzawrt-firstboot.lock
-    flock 9 2>/dev/null
-    [ -f /root/dzawrt-packages/.installed ] && exit 0
-    if timeout 900 /usr/libexec/dzawrt-firstboot-packages </dev/null; then
-      touch /root/dzawrt-packages/.installed
+    mkdir -p "$(dirname "$marker")" 2>/dev/null
+    # flock berbatas waktu: tiga installer berbagi satu lock dan tiap
+    # installer dibatasi timeout keras 900 detik, jadi antre terlama
+    # yang wajar dua installer penuh. flock -o menutup fd lock sebelum
+    # installer jalan, sehingga anak installer yang menggantung tidak
+    # mewarisi fd dan tidak mengunci installer boot berikutnya.
+    # Gagal lock/installer: penanda tidak ditulis, log jujur, dan
+    # installer dicoba lagi boot berikutnya tanpa menahan boot ini.
+    flock -w "${DZAWRT_FIRSTBOOT_LOCK_WAIT:-1920}" -E 75 -o \\
+      "${DZAWRT_FIRSTBOOT_LOCK:-/tmp/dzawrt-firstboot.lock}" \\
+      sh -c '
+        exec 3>&- 4>&- 5>&- 6>&- 7>&- 8>&- 9>&-
+        [ -f "$1" ] && exit 0
+        timeout "${DZAWRT_FIRSTBOOT_TIMEOUT:-900}" "$2" </dev/null
+        rc=$?
+        [ "$rc" = 0 ] && touch "$1"
+        exit "$rc"
+      ' sh "$marker" "$installer" </dev/null
+    rc=$?
+    if [ "$rc" != 0 ]; then
+      echo "== Installer package DzaWrt gagal rc=$rc $(date); penanda .installed tidak ditulis, dicoba lagi boot berikutnya ==" >> "$log" 2>/dev/null
     fi
+    exit "$rc"
   ) </dev/null >/dev/null 2>&1 &
   return 0
 }

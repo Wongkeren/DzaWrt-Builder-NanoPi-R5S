@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builder NanoPi R5S DzaWrt (ImageBuilder OpenWrt/ImmortalWrt).
 # Pemakaian: bash scripts/build-r5s.sh [--dry-run] <sumber-versi> [rootfs-MiB] [wwand|modemmanager] [pilihan=nilai ...]
-# Pilihan: NIKKI OPENCLASH TOMATO ADGUARD JARVISWRT OPTIMASI_STARLINK (false), PANEL_DZAWRT (true).
+# Pilihan: NIKKI OPENCLASH TOMATO ADGUARD JARVISWRT OPTIMASI_STARLINK (false),
+# PANEL_DZAWRT TINYFILEMANAGER ALAT_TAMBAHAN (true). Tidak dicentang = tidak masuk.
 set -euo pipefail
 umask 022
 cd "$(dirname "$0")/.."
@@ -10,7 +11,7 @@ POS=()
 for a in "$@"; do
   case "$a" in
     --dry-run) DRY_RUN=1 ;;
-    profil=*|nikki=*|openclash=*|tomato=*|adguard=*|jarviswrt=*|panel_dzawrt=*|optimasi_starlink=*)
+    profil=*|nikki=*|openclash=*|tomato=*|adguard=*|jarviswrt=*|panel_dzawrt=*|optimasi_starlink=*|tinyfilemanager=*|alat_tambahan=*)
       k="${a%%=*}"; v="${a#*=}"
       case "$k" in
         profil) PROFIL="$v" ;;
@@ -19,6 +20,8 @@ for a in "$@"; do
         jarviswrt) JARVISWRT="$v" ;;
         panel_dzawrt) PANEL_DZAWRT="$v" ;;
         optimasi_starlink) OPTIMASI_STARLINK="$v" ;;
+        tinyfilemanager) TINYFILEMANAGER="$v" ;;
+        alat_tambahan) ALAT_TAMBAHAN="$v" ;;
       esac ;;
     *=*) echo "Pilihan tidak dikenal: $a"; exit 1 ;;
     *) POS+=("$a") ;;
@@ -41,6 +44,8 @@ ADGUARD="$(bool adguard "${ADGUARD:-false}")"
 JARVISWRT="$(bool jarviswrt "${JARVISWRT:-false}")"
 PANEL_DZAWRT="$(bool panel_dzawrt "${PANEL_DZAWRT:-true}")"
 OPTIMASI_STARLINK="$(bool optimasi_starlink "${OPTIMASI_STARLINK:-false}")"
+TINYFILEMANAGER="$(bool tinyfilemanager "${TINYFILEMANAGER:-true}")"
+ALAT_TAMBAHAN="$(bool alat_tambahan "${ALAT_TAMBAHAN:-true}")"
 PROFIL="$(printf '%s' "${PROFIL:-umum}" | tr '[:upper:]' '[:lower:]')"
 case "$PROFIL" in umum|starlink) ;; *) echo "Profil tidak dikenal: $PROFIL (pilih umum/starlink)"; exit 1;; esac
 if [ "$PROFIL" = starlink ]; then
@@ -86,7 +91,7 @@ case "$PKGVER" in
     fi
     [ "$PROFIL" = umum ] && echo "PERINGATAN: modemdata hanya .apk cabang 25, dilewati untuk $PILIH." >&2 ;;
 esac
-PILIHAN="profil=$PROFIL,nikki=$NIKKI,openclash=$OPENCLASH,tomato=$TOMATO,adguard=$ADGUARD,jarviswrt=$JARVISWRT,panel_dzawrt=$PANEL_DZAWRT,optimasi_starlink=$OPTIMASI_STARLINK,$([ "$PROFIL" = starlink ] && echo modemdata=off || echo modemdata=selalu-25)"
+PILIHAN="profil=$PROFIL,nikki=$NIKKI,openclash=$OPENCLASH,tomato=$TOMATO,adguard=$ADGUARD,jarviswrt=$JARVISWRT,panel_dzawrt=$PANEL_DZAWRT,optimasi_starlink=$OPTIMASI_STARLINK,tinyfilemanager=$TINYFILEMANAGER,alat_tambahan=$ALAT_TAMBAHAN,$([ "$PROFIL" = starlink ] && echo modemdata=off || echo modemdata=selalu-25)"
 daftar() { # pasangan nama=nilai... -> nama yang on, koma; '-' bila kosong
   local out="" p
   for p in "$@"; do [ "${p#*=}" = on ] && out="${out:+$out,}${p%%=*}"; done
@@ -115,7 +120,12 @@ MODEMPKG=""; [ "$PROFIL" = umum ] && MODEMPKG="$(bash scripts/modem-packages.sh 
 # ada yang tertinggal di salah satu; yang boleh berbeda hanya package
 # sistem/perangkat (kernel, kmod board, bootloader, driver SoC/WiFi).
 # https-dns-proxy sengaja tidak disertakan.
-RAW="$MODEMPKG luci luci-theme-material ttyd luci-app-ttyd luci-app-attendedsysupgrade php8 php8-cgi php8-fastcgi php8-fpm php8-mod-session php8-mod-ctype php8-mod-fileinfo php8-mod-zip php8-mod-iconv php8-mod-mbstring kmod-rtl8xxxu rtl8188fu-firmware wpad-mbedtls iw wifi-scripts wireless-regdb dnsmasq-full -dnsmasq nftables iptables-nft ip6tables-nft iptables-mod-filter ip-full -ip-tiny -ip-bridge ca-bundle curl wget-ssl jsonfilter flock bash yq kmod-dummy kmod-inet-diag kmod-nft-socket kmod-nft-tproxy kmod-tun coreutils coreutils-base64 coreutils-mkfifo coreutils-nohup coreutils-sha256sum coreutils-stat coreutils-timeout conntrack blkid block-mount dosfstools e2fsprogs fdisk htop inotifywait kmod-fs-exfat kmod-fs-ext4 kmod-fs-ntfs3 kmod-usb-net-ipheth kmod-usb-storage kmod-usb-storage-uas libimobiledevice libimobiledevice-utils losetup lsblk mkf2fs nano parted picocom ppp ppp-mod-pppoe resize2fs tar usb-modeswitch usbmuxd usbutils uuidgen zoneinfo-asia $DEPS"
+RAW="$MODEMPKG luci luci-theme-material ttyd luci-app-ttyd luci-app-attendedsysupgrade kmod-rtl8xxxu rtl8188fu-firmware wpad-mbedtls iw wifi-scripts wireless-regdb dnsmasq-full -dnsmasq nftables iptables-nft ip6tables-nft iptables-mod-filter ip-full -ip-tiny -ip-bridge ca-bundle curl wget-ssl jsonfilter flock bash yq kmod-dummy kmod-inet-diag kmod-nft-socket kmod-nft-tproxy kmod-tun coreutils coreutils-base64 coreutils-mkfifo coreutils-nohup coreutils-sha256sum coreutils-stat coreutils-timeout conntrack blkid block-mount inotifywait kmod-fs-exfat kmod-fs-ext4 kmod-fs-ntfs3 kmod-usb-net-ipheth kmod-usb-storage kmod-usb-storage-uas libimobiledevice libimobiledevice-utils losetup mkf2fs picocom ppp ppp-mod-pppoe tar usb-modeswitch usbmuxd usbutils uuidgen zoneinfo-asia $DEPS"
+# Tiny File Manager + PHP dan alat tambahan adalah pilihan centang:
+# mati berarti package-nya benar-benar tidak masuk rootfs (image lebih
+# ringan, boot lebih enteng). Bawaan tetap on agar fitur tidak hilang diam-diam.
+[ "$TINYFILEMANAGER" = on ] && RAW="$RAW php8 php8-cgi php8-fastcgi php8-fpm php8-mod-session php8-mod-ctype php8-mod-fileinfo php8-mod-zip php8-mod-iconv php8-mod-mbstring"
+[ "$ALAT_TAMBAHAN" = on ] && RAW="$RAW htop nano parted e2fsprogs fdisk lsblk resize2fs dosfstools"
 PACKAGES=""; declare -A SUDAH=()
 for p in $RAW; do
   [ -n "${SUDAH[$p]:-}" ] && continue
@@ -138,36 +148,31 @@ IB="$PREFIX-imagebuilder-$VERSI-rockchip-armv8.Linux-x86_64.tar.zst"
 mkdir -p .work; WORK="$(mktemp -d "$PWD/.work/build.XXXXXX")"; trap 'rm -rf "$WORK"' EXIT
 curl -fsSL -A 'DzaWrt-Builder/1.0' "$URL/sha256sums" -o "$WORK/sha256sums"
 grep -F " *$IB" "$WORK/sha256sums" > "$WORK/ib.sha256" || { echo "ImageBuilder $IB tidak ada di $URL"; exit 1; }
-curl -fL --retry 5 -A 'DzaWrt-Builder/1.0' "$URL/$IB" -o "$WORK/$IB"
-(cd "$WORK" && sha256sum -c ib.sha256)
+# Cache ImageBuilder antar-run (DZAWRT_IB_CACHE dari workflow): tarball
+# tetap diverifikasi SHA256 resmi tiap build, cache rusak = unduh ulang.
+IB_CACHE="${DZAWRT_IB_CACHE:-}"
+if [ -n "$IB_CACHE" ] && [ -f "$IB_CACHE/$IB" ] && \
+   (cd "$IB_CACHE" && sha256sum -c "$WORK/ib.sha256" >/dev/null 2>&1); then
+  echo "ImageBuilder dari cache: $IB (SHA256 resmi cocok)"
+  cp "$IB_CACHE/$IB" "$WORK/$IB"
+else
+  curl -fL --retry 5 -A 'DzaWrt-Builder/1.0' "$URL/$IB" -o "$WORK/$IB"
+  (cd "$WORK" && sha256sum -c ib.sha256)
+  if [ -n "$IB_CACHE" ]; then mkdir -p "$IB_CACHE" && cp "$WORK/$IB" "$IB_CACHE/$IB"; fi
+fi
 tar --no-same-owner --zstd -xf "$WORK/$IB" -C "$WORK"
 IBDIR="$(find "$WORK" -maxdepth 1 -type d -name '*imagebuilder*' | head -1)"
 [ -n "$IBDIR" ] || { echo "Folder ImageBuilder tidak ditemukan"; exit 1; }
 OVERLAY="$WORK/files"; cp -r files "$OVERLAY"; chmod +x "$OVERLAY/etc/uci-defaults/"*
 python3 scripts/inject-packages.py "$PKGVER" "$OVERLAY" "$PKGS"
 python3 scripts/inject-apps.py $([ "$PROFIL" = starlink ] && echo --tanpa-modemdata) "$PKGVER" "$OVERLAY" "$APPS"
-python3 scripts/inject-tinyfm.py "$OVERLAY"
+if [ "$TINYFILEMANAGER" = on ]; then python3 scripts/inject-tinyfm.py "$OVERLAY";
+else echo "Tiny File Manager mati: PHP dan file TinyFM tidak ditanam."; fi
 if [ "$PROFIL" = umum ] && [ "$MODEM" = wwand ]; then
   # Installer wwand init S99 latar belakang, bukan uci-defaults/S10boot.
   mkdir -p "$OVERLAY/usr/libexec" "$OVERLAY/etc/init.d" "$OVERLAY/etc/rc.d"
   cp scripts/wwand-firstboot.sh "$OVERLAY/usr/libexec/dzawrt-firstboot-wwand"
-  cat > "$OVERLAY/etc/init.d/dzawrt-firstboot-wwand" <<'INIT'
-#!/bin/sh /etc/rc.common
-START=99
-STOP=10
-start() {
-  [ -f /root/wwand-packages/.installed ] && return 0
-  (
-    exec 9>/tmp/dzawrt-firstboot.lock
-    flock 9 2>/dev/null
-    [ -f /root/wwand-packages/.installed ] && exit 0
-    if timeout 900 /usr/libexec/dzawrt-firstboot-wwand </dev/null; then
-      touch /root/wwand-packages/.installed
-    fi
-  ) </dev/null >/dev/null 2>&1 &
-  return 0
-}
-INIT
+  cp scripts/wwand-firstboot-init.sh "$OVERLAY/etc/init.d/dzawrt-firstboot-wwand"
   ln -sf ../init.d/dzawrt-firstboot-wwand "$OVERLAY/etc/rc.d/S99dzawrt-firstboot-wwand"
   chmod +x "$OVERLAY/usr/libexec/dzawrt-firstboot-wwand" "$OVERLAY/etc/init.d/dzawrt-firstboot-wwand"
   # Auto-fix wwand panel DzaWrt tertanam dan aktif sendiri saat boot

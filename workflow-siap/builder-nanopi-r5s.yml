@@ -50,6 +50,14 @@ on:
         description: Panel DzaWrt
         type: boolean
         default: true
+      tinyfilemanager:
+        description: Tiny File Manager + PHP (matikan untuk image lebih ringan)
+        type: boolean
+        default: true
+      alat_tambahan:
+        description: Alat tambahan htop/nano/parted/e2fsprogs/fdisk/lsblk/resize2fs/dosfstools (matikan untuk image lebih ringan)
+        type: boolean
+        default: true
 permissions:
   contents: write
   actions: write
@@ -59,6 +67,12 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Cache ImageBuilder
+        uses: actions/cache@v4
+        with:
+          path: .cache/imagebuilder
+          key: nanopi-imagebuilder-${{ inputs.sumber }}-v1
+          restore-keys: nanopi-imagebuilder-
       - name: Rakit image NanoPi R5S
         env:
           GH_TOKEN: '${{ github.token }}'
@@ -70,6 +84,9 @@ jobs:
           JARVISWRT: '${{ inputs.jarviswrt }}'
           OPTIMASI_STARLINK: '${{ inputs.optimasi_starlink }}'
           PANEL_DZAWRT: '${{ inputs.panel_dzawrt }}'
+          TINYFILEMANAGER: '${{ inputs.tinyfilemanager }}'
+          ALAT_TAMBAHAN: '${{ inputs.alat_tambahan }}'
+          DZAWRT_IB_CACHE: '${{ github.workspace }}/.cache/imagebuilder'
         run: bash scripts/build-r5s.sh '${{ inputs.sumber }}' '${{ inputs.rootfs_mib }}' '${{ inputs.manajer_modem }}'
       - uses: actions/upload-artifact@v4
         with:

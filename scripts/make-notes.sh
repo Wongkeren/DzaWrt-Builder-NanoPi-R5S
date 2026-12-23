@@ -19,9 +19,16 @@ tambah "AdGuard Home" adguard
 tambah "JarvisWrt (saklar Remote bawaan OFF)" jarviswrt
 tambah "Panel DzaWrt" panel_dzawrt
 tambah "Optimasi Starlink" optimasi_starlink
+tambah "Tiny File Manager + PHP" tinyfilemanager
+tambah "Alat tambahan (htop/nano/parted/e2fsprogs/fdisk/lsblk/resize2fs/dosfstools)" alat_tambahan
 PROFIL="$(nilai profil)"; [ -n "$PROFIL" ] || PROFIL=umum
 [ -n "$TERPILIH" ] || TERPILIH="(tidak ada aplikasi pilihan)"
 [ -n "$TIDAK" ] || TIDAK="(tidak ada)"
+if [ "$(nilai tinyfilemanager)" = on ]; then
+  TINYFM_TEKS="- Tiny File Manager tertanam (menu NAS > Tiny File Manager). Auth Tiny File Manager mati bawaan (use_auth=0) sejak boot pertama, tanpa login admin/admin terpisah; menu LuCI tetap di balik login LuCI, tetapi akses langsung /tinyfilemanager/ dari LAN ikut terbuka tanpa login, jadi jangan buka port web router ke WAN. Daftar file root langsung tampil habis flash (root_path langsung '/.', scandir tanpa gerbang is_readable, stat baris file cast aman, cache translasi, php.ini memory_limit 16M + session.save_path /tmp + log error PHP /tmp/php-error.log)."
+else
+  TINYFM_TEKS="- Tiny File Manager tidak dipilih: PHP dan file TinyFM tidak masuk rootfs build ini."
+fi
 cat <<EOF
 ## Download
 
@@ -43,7 +50,7 @@ Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
 - Aplikasi/package terpilih tertanam di /root/dzawrt-apps dan /root/dzawrt-packages, terpasang sendiri offline saat boot pertama (unduhan upstream terpaku SHA256; package DzaWrt terpilih wajib tertanam dari Release Builder Package; gagal unduh menggagalkan build, image tanpa package terpilih tidak diterbitkan). Optimasi Starlink bila terpilih: backend rpcd executable dan objek ubus terdaftar sesudah rpcd reload (tanpa RPCError Object not found). AdGuard Home bila terpilih: inti package ImageBuilder adguardhome; LuCI cabang 25 luci-app-adguardhome resmi, cabang 24 LuCI AdGuard Home 24 buatan DzaWrt 1.0.2-r1 tertanam vendor dan terpasang offline saat boot pertama (feed resmi 24 tidak menyediakan LuCI-nya).
 - Terminal web ttyd + luci-app-ttyd tertanam di profil umum dan starlink, cabang 24 dan 25: menu LuCI Services > Terminal, hanya dari LAN, login root wajib password.
 - Attended Sysupgrade luci-app-attendedsysupgrade tertanam di profil umum dan starlink, cabang 24 dan 25: menu LuCI System > Attended Sysupgrade. Peringatan: menu itu memakai ASU resmi upstream, upgrade lewat menu tersebut menghasilkan image resmi dan package DzaWrt custom bisa hilang; menu itu pilihan pengguna, bukan jalur upgrade DzaWrt utama. Jalur upgrade DzaWrt utama tetap image Release builder ini.
-- Package aplikasi/utilitas disamakan dengan builder STB HG680P (paritas): utilitas disk/filesystem, tethering iPhone, htop/nano/tar/wget-ssl/picocom, bash/yq, ppp/pppoe, zoneinfo-asia dan aplikasi pilihan yang sama tertanam di semua profil dan cabang; yang berbeda hanya package sistem/perangkat rockchip. https-dns-proxy tidak disertakan.
+- Package aplikasi/utilitas disamakan dengan builder STB HG680P (paritas): tethering iPhone, tar/wget-ssl/picocom, bash/yq, ppp/pppoe, zoneinfo-asia dan aplikasi pilihan yang sama tertanam di semua profil dan cabang; yang berbeda hanya package sistem/perangkat rockchip. Tiny File Manager + PHP dan alat tambahan (htop/nano/parted/e2fsprogs/fdisk/lsblk/resize2fs/dosfstools) adalah pilihan centang: tidak dicentang berarti tidak masuk rootfs, image lebih ringan. https-dns-proxy tidak disertakan.
 - Login LuCI pertama: http://192.168.1.1 — user \`root\`, password \`root\`. WAJIB ganti password root segera setelah login pertama.
 
 ## Update / isi
@@ -61,7 +68,7 @@ Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
 4. Sambung kabel ke port LAN, buka http://192.168.1.1, login root/root, langsung ganti password (WAJIB ganti).
 5. Cek port WAN/LAN sesuai label, internet, dan menu aplikasi terpilih di atas. Log pasang: /root/dzawrt-apps/install.log dan /root/dzawrt-packages/install.log.
 6. JarvisWrt bila terpilih: lokal tanpa Tailscale; package Tailscale terpasang otomatis di R5S, jalankan tailscale up dan login akun sama di HP/PC, jangan buka port publik. Saklar Remote bawaan OFF.
-7. Optimasi Starlink bila terpilih: backend rpcd executable dan objek ubus terdaftar sesudah rpcd reload (tanpa RPCError Object not found). AdGuard Home bila terpilih: selesaikan wizard-nya, DNS port 5353 dan web UI port 3000 (dnsmasq tetap port 53 meneruskan ke AdGuard).
+7. Optimasi Starlink bila terpilih: backend rpcd executable dan objek ubus terdaftar sesudah rpcd reload (tanpa RPCError Object not found). AdGuard Home bila terpilih: selesaikan wizard-nya, DNS port 5353 dan web UI port 3000. Sebelum wizard selesai DNS tetap normal lewat upstream WAN; dnsmasq (port 53) baru diarahkan otomatis ke AdGuard 127.0.0.1#5353 sesudah wizard selesai dan listener AdGuard menjawab, dan redirect dilepas bersih otomatis bila AdGuard mati.
 8. eMMC hanya sesudah microSD terbukti stabil; gagal boot cabut microSD untuk kembali.
 
 ## Kelemahan / belum teruji
@@ -70,8 +77,8 @@ Dibuat oleh DzaWrt — builder dan developer OpenWrt mandiri.
 - wwand hanya cabang 25 (.apk); cabang 24 pakai ModemManager. Modem belum teruji di hardware R5S asli.
 - Nikki dan OpenClash jangan diaktifkan bersamaan (sama-sama transparent proxy, rebut DNS/TUN/route); aktifkan satu saja. Tomato autostart bawaan mati.
 - WiFi internal tidak ada di R5S; perlu AP terpisah atau dongle USB RTL8188FU (driver rtl8xxxu + firmware + wpad tertanam, belum teruji hardware R5S).
-- Tiny File Manager tertanam (menu NAS > Tiny File Manager). Auth Tiny File Manager mati bawaan (use_auth=0) sejak boot pertama, tanpa login admin/admin terpisah; menu LuCI tetap di balik login LuCI, tetapi akses langsung /tinyfilemanager/ dari LAN ikut terbuka tanpa login, jadi jangan buka port web router ke WAN. Daftar file root langsung tampil habis flash (root_path langsung '/.', scandir tanpa gerbang is_readable, stat baris file cast aman, cache translasi, php.ini memory_limit 16M + session.save_path /tmp + log error PHP /tmp/php-error.log).
-- Package DzaWrt boot pertama dipasang satu-satu di latar belakang sesudah network dan LuCI naik (init S99, bukan tahap boot awal), diverifikasi, lalu rpcd/uhttpd di-reload agar objek ubus package LuCI terdaftar; pemasangan yang menggantung tidak menahan boot/LAN/LuCI, gagal pasang dicoba lagi boot berikutnya, log di /root/dzawrt-packages/install.log.
+$TINYFM_TEKS
+- Package DzaWrt, aplikasi, dan wwand boot pertama dipasang satu-satu di latar belakang sesudah network dan LuCI naik (init S99, bukan tahap boot awal) dengan lock berbatas waktu dan timeout keras; pemasangan yang menggantung tidak menahan boot/LAN/LuCI, gagal pasang tidak ditandai selesai dan dicoba lagi boot berikutnya, log di /root/dzawrt-packages/install.log, /root/dzawrt-apps/install.log, dan /root/wwand-install.log.
 - Rootfs besar perlu perluasan partisi sesudah pasang eMMC bila mau memakai seluruh eMMC.
 - Password bawaan root/root hanya login pertama; WAJIB ganti segera.
 EOF
