@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       profil:
-        description: Profil build (umum = seperti biasa; starlink = ringan khusus Starlink)
+        description: Profil build (umum = dengan manajer modem; starlink = tanpa manajer modem/modemdata, tethering HP USB tetap — aplikasi selalu mengikuti centang persis, tidak dicentang tidak masuk image)
         type: choice
         default: umum
         options: [umum, starlink]
