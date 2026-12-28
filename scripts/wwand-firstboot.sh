@@ -11,7 +11,7 @@ rc=0
 echo "== Pasang wwand DzaWrt $(date) =="
 if ls "$WWAND_DIR"/*.apk >/dev/null 2>&1; then
   if command -v apk >/dev/null 2>&1; then
-    timeout 600 apk add --allow-untrusted "$WWAND_DIR"/*.apk </dev/null
+    timeout 600 apk add --allow-untrusted --force-non-repository "$WWAND_DIR"/*.apk </dev/null
     st=$?
   else
     echo "GAGAL: ada berkas .apk wwand tetapi perintah apk tidak ditemukan"

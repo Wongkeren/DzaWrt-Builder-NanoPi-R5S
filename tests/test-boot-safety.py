@@ -282,6 +282,8 @@ with tempfile.TemporaryDirectory() as td:
             'DZAWRT_FIRSTBOOT_LOCK': str(lock),
             'DZAWRT_FIRSTBOOT_LOCK_WAIT': str(lock_wait),
             'DZAWRT_FIRSTBOOT_TIMEOUT': str(timeout_s),
+            'DZAWRT_FIRSTBOOT_RETRY_WAIT': '0',
+            'DZAWRT_FIRSTBOOT_RETRY_MAX': '1',
         })
         env.update(extra_env or {})
         script = (f'. {init_files[name]}; '
@@ -593,6 +595,21 @@ with tempfile.TemporaryDirectory() as td:
               and guard_file.exists() == expect_guard
               and link.is_symlink() == expect_guard,
               r.stdout.strip().splitlines()[-1] if r.stdout else r.stderr)
+
+    # Retry boot yang sama: gagal dua kali (internet belum ada),
+    # percobaan ketiga sukses tanpa reboot.
+    marker_r = td / 'retry/.installed'
+    count_r = td / 'retry-count'
+    inst_r = write_installer('inst-retry',
+        f'n=$(cat {count_r} 2>/dev/null || echo 0); n=$((n+1)); '
+        f'echo $n > {count_r}; [ $n -ge 3 ]\n')
+    info, _, _ = run_init('apps', marker_r, inst_r, td / 'retry.log',
+                          td / 'lock-retry',
+                          extra_env={'DZAWRT_FIRSTBOOT_RETRY_MAX': '30'})
+    check('installer retry di boot yang sama sampai sukses',
+          info.get('WORKER_RC') == '0' and marker_r.exists()
+          and count_r.read_text().strip() == '3',
+          f"percobaan={count_r.read_text().strip()}")
 
 print(f'{sum(ok)}/{len(ok)} lulus')
 sys.exit(0 if all(ok) else 1)

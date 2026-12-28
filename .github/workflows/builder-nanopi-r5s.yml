@@ -73,6 +73,10 @@ jobs:
           path: .cache/imagebuilder
           key: nanopi-imagebuilder-${{ inputs.sumber }}-v1
           restore-keys: nanopi-imagebuilder-
+      - name: Cek update aplikasi (Tomato/OpenClash/mihomo terbaru)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/update-apps.py
       - name: Rakit image NanoPi R5S
         env:
           GH_TOKEN: '${{ github.token }}'

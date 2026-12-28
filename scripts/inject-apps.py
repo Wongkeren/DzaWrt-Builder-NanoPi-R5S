@@ -23,9 +23,9 @@ OPENCLASH = [
      'https://github.com/vernesong/OpenClash/releases/download/v0.48.002/luci-app-openclash-0.48.002.apk',
      'f7ebbd43f9be15c5e6df26e5d0c03d50d0bb8f7fa4cc0d2c2bf048b08c0b155b'),
     # Core mihomo: diekstrak saat boot pertama ke /etc/openclash/core/clash_meta.
-    ('mihomo-linux-arm64-v1.19.35.gz',
-     'https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-linux-arm64-v1.19.35.gz',
-     'c905e5b269be631c0b0335ea23e26693d168f01ffc6bedcd818f6e7fa86fcf94'),
+    ('mihomo-linux-arm64-v1.19.36.gz',
+     'https://github.com/MetaCubeX/mihomo/releases/download/v1.19.36/mihomo-linux-arm64-v1.19.36.gz',
+     '8ded8c0519e8c10cecdc0e41f1317e798c47947f7337c91a562600ab3ce60925'),
 ]
 
 # Nikki .ipk 24: SHA256 tar + tiap .ipk terpaku.
@@ -41,22 +41,24 @@ OPENCLASH_IPK = ('luci-app-openclash_0.48.002_all.ipk',
     'https://github.com/vernesong/OpenClash/releases/download/v0.48.002/luci-app-openclash_0.48.002_all.ipk',
     'f3f0d0514553aea8d542c62dc52ac26d1f79dbda24204280f1cb8ea7fff71e9e')
 
-TOMATO_BASE = 'https://github.com/dudul19/luci-app-tomato-tunnel/releases/download/v1.8.2/'
+TOMATO_BASE = 'https://github.com/dudul19/luci-app-tomato-tunnel/releases/download/v1.9.2/'
+# xray tidak ikut rilis Tomato terbaru; tetap dari rilis terakhir yang memuatnya.
+TOMATO_XRAY_BASE = 'https://github.com/dudul19/luci-app-tomato-tunnel/releases/download/v1.8.2/'
 TOMATO = {
     'apk': [
-        ('luci-app-tomato-tunnel_1.8.2_aarch64_generic.apk',
-         TOMATO_BASE + 'luci-app-tomato-tunnel_1.8.2_aarch64_generic.apk',
-         'd4e2329a9a9013226117e470cdca16fbf8869a0b8f7520926af945d94a6dbc2d'),
+        ('luci-app-tomato-tunnel_1.9.2_aarch64_generic.apk',
+         TOMATO_BASE + 'luci-app-tomato-tunnel_1.9.2_aarch64_generic.apk',
+         'cebbb38cfc3c46a9d68f6dbfae19fa9fb4adf96a8881044dd4461080dc8d8695'),
         ('tomato-tunnel-xray_26.11.9_aarch64_generic.apk',
-         TOMATO_BASE + 'tomato-tunnel-xray_26.11.9_aarch64_generic.apk',
+         TOMATO_XRAY_BASE + 'tomato-tunnel-xray_26.11.9_aarch64_generic.apk',
          'b885972253f910aa28a2c068cc33097c074a5d1edfacea9a48d1475780af7d19'),
     ],
     'ipk': [
-        ('luci-app-tomato-tunnel_1.8.2_aarch64_generic.ipk',
-         TOMATO_BASE + 'luci-app-tomato-tunnel_1.8.2_aarch64_generic.ipk',
-         'ef16746e170c567c358f3531825b4100350138f5635b68ce903a70214f01e967'),
+        ('luci-app-tomato-tunnel_1.9.2_aarch64_generic.ipk',
+         TOMATO_BASE + 'luci-app-tomato-tunnel_1.9.2_aarch64_generic.ipk',
+         '97bfe8451d33d9f40972c905227a8b27438456978f2299e07856d9667bed1c3c'),
         ('tomato-tunnel-xray_26.11.9_aarch64_generic.ipk',
-         TOMATO_BASE + 'tomato-tunnel-xray_26.11.9_aarch64_generic.ipk',
+         TOMATO_XRAY_BASE + 'tomato-tunnel-xray_26.11.9_aarch64_generic.ipk',
          'c246e6be55afa7e88265b9179c603e496255298820503eb0ba5a8ad8798f54c8'),
     ],
 }
@@ -91,8 +93,17 @@ found=0
 if ls "$APPS_DIR"/*.apk >/dev/null 2>&1; then
   found=1
   if command -v apk >/dev/null 2>&1; then
-    timeout 600 apk add --allow-untrusted "$APPS_DIR"/*.apk </dev/null
-    st=$?
+    # Satu-satu, dua putaran: satu apk gagal tidak memblokir yang
+    # lain, dan dependensi antar-apk tertanam (mis. luci-app-nikki
+    # -> nikki -> mihomo-meta) terpasang di putaran kedua.
+    for putaran in 1 2; do
+      st=0
+      for f in "$APPS_DIR"/*.apk; do
+        timeout 600 apk add --allow-untrusted --force-non-repository "$f" </dev/null
+        fst=$?; echo "pasang $f rc=$fst"; [ "$fst" = 0 ] || st=1
+      done
+      [ "$st" = 0 ] && break
+    done
   else
     echo "GAGAL: ada berkas .apk tetapi perintah apk tidak ditemukan"
     st=1
@@ -103,8 +114,14 @@ fi
 if ls "$APPS_DIR"/*.ipk >/dev/null 2>&1; then
   found=1
   if command -v opkg >/dev/null 2>&1; then
-    timeout 600 opkg install "$APPS_DIR"/*.ipk </dev/null
-    st=$?
+    for putaran in 1 2; do
+      st=0
+      for f in "$APPS_DIR"/*.ipk; do
+        timeout 600 opkg install "$f" </dev/null
+        fst=$?; echo "pasang $f rc=$fst"; [ "$fst" = 0 ] || st=1
+      done
+      [ "$st" = 0 ] && break
+    done
   else
     echo "GAGAL: ada berkas .ipk tetapi perintah opkg tidak ditemukan"
     st=1
@@ -112,10 +129,10 @@ if ls "$APPS_DIR"/*.ipk >/dev/null 2>&1; then
   echo "opkg rc=$st"
   [ "$st" = 0 ] || rc=1
 fi
-if [ -f "$APPS_DIR/mihomo-linux-arm64-v1.19.35.gz" ]; then
+if [ -f "$APPS_DIR/mihomo-linux-arm64-v1.19.36.gz" ]; then
   found=1
   mkdir -p "$CORE_DIR" && \\
-    timeout 120 gunzip -c "$APPS_DIR/mihomo-linux-arm64-v1.19.35.gz" </dev/null > "$CORE_DIR/clash_meta.tmp" && \\
+    timeout 120 gunzip -c "$APPS_DIR/mihomo-linux-arm64-v1.19.36.gz" </dev/null > "$CORE_DIR/clash_meta.tmp" && \\
     mv "$CORE_DIR/clash_meta.tmp" "$CORE_DIR/clash_meta" && \\
     chmod +x "$CORE_DIR/clash_meta"
   st=$?
@@ -159,6 +176,11 @@ start() {
     # mewarisi fd dan tidak mengunci installer boot berikutnya.
     # Gagal lock/installer: penanda tidak ditulis, log jujur, dan
     # installer dicoba lagi boot berikutnya tanpa menahan boot ini.
+    # Gagal (mis. belum ada internet) dicoba lagi tiap 60 detik
+    # sampai 30 kali di boot yang sama, tanpa menunggu boot
+    # berikutnya; lock dilepas di antara percobaan.
+    percobaan=1
+    while :; do
     flock -w "${DZAWRT_FIRSTBOOT_LOCK_WAIT:-1920}" -E 75 -o \\
       "${DZAWRT_FIRSTBOOT_LOCK:-/tmp/dzawrt-firstboot.lock}" \\
       sh -c '
@@ -170,6 +192,11 @@ start() {
         exit "$rc"
       ' sh "$marker" "$installer" </dev/null
     rc=$?
+      [ "$rc" = 0 ] && break
+      [ "$percobaan" -ge "${DZAWRT_FIRSTBOOT_RETRY_MAX:-30}" ] && break
+      percobaan=$((percobaan+1))
+      sleep "${DZAWRT_FIRSTBOOT_RETRY_WAIT:-60}"
+    done
     if [ "$rc" != 0 ]; then
       echo "== Installer aplikasi DzaWrt gagal rc=$rc $(date); penanda .installed tidak ditulis, dicoba lagi boot berikutnya ==" >> "$log" 2>/dev/null
     fi

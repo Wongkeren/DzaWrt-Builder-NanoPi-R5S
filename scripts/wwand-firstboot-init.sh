@@ -17,6 +17,11 @@ start() {
   [ -f "$marker" ] && return 0
   (
     mkdir -p "$(dirname "$marker")" 2>/dev/null
+    # Gagal (mis. belum ada internet) dicoba lagi tiap 60 detik
+    # sampai 30 kali di boot yang sama, tanpa menunggu boot
+    # berikutnya; lock dilepas di antara percobaan.
+    percobaan=1
+    while :; do
     flock -w "${DZAWRT_FIRSTBOOT_LOCK_WAIT:-1920}" -E 75 -o \
       "${DZAWRT_FIRSTBOOT_LOCK:-/tmp/dzawrt-firstboot.lock}" \
       sh -c '
@@ -28,6 +33,11 @@ start() {
         exit "$rc"
       ' sh "$marker" "$installer" </dev/null
     rc=$?
+      [ "$rc" = 0 ] && break
+      [ "$percobaan" -ge "${DZAWRT_FIRSTBOOT_RETRY_MAX:-30}" ] && break
+      percobaan=$((percobaan+1))
+      sleep "${DZAWRT_FIRSTBOOT_RETRY_WAIT:-60}"
+    done
     if [ "$rc" != 0 ]; then
       echo "== Installer wwand DzaWrt gagal rc=$rc $(date); penanda .installed tidak ditulis, dicoba lagi boot berikutnya ==" >> "$log" 2>/dev/null
     fi

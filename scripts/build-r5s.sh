@@ -210,6 +210,9 @@ for f in dist/*.img.gz; do
   baru="dzawrt-nanopi-r5s-${PROFIL}-${SUMBER}-${VERSI}${jenis}-sysupgrade.img.gz"
   [ "$base" = "$baru" ] || mv -v "$f" "dist/$baru"
 done
+# Gerbang verifikasi boot: struktur disk image wajib utuh
+# (MBR, idbloader, U-Boot, kernel.img, boot.scr, rootfs).
+python3 scripts/verify-boot-r5s.py dist/*.img.gz
 # Image sysupgrade punya metadata ekor sesudah gzip; cek magic saja.
 for f in dist/*.img.gz; do [ "$(head -c2 "$f" | od -An -tx1 | tr -d ' \n')" = 1f8b ] || { echo "Bukan gzip: $f"; exit 1; }; done
 (cd dist && sha256sum *.img.gz > SHA256SUMS.txt)

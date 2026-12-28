@@ -121,8 +121,8 @@ for kata in ['luci-app-nikki-1.27.0-r1.apk',
              'bc4290bdb532b5020f81e6d16f1ebd07d2e55b81ee00d24829d156a0b8cf7379',
              'nikki-2026.12.12-r1.apk', 'mihomo-meta-1.19.35.apk',
              'luci-app-openclash-0.48.002.apk',
-             'mihomo-linux-arm64-v1.19.35.gz',
-             'luci-app-tomato-tunnel_1.8.2_aarch64_generic.apk',
+             'mihomo-linux-arm64-v1.19.36.gz',
+             'luci-app-tomato-tunnel_1.9.2_aarch64_generic.apk',
              'tomato-tunnel-xray_26.11.9_aarch64_generic.apk',
              'adguardhome', 'luci-app-adguardhome',
              'dzawrt,jarviswrt,optimasi_starlink',
@@ -284,14 +284,14 @@ spec.loader.exec_module(mod)
 ipk = mod.plan('24.10.8', ['tomato'])
 check('rencana tomato ipk cabang 24 terpaku',
       [i[1] for i in ipk] == [
-          'luci-app-tomato-tunnel_1.8.2_aarch64_generic.ipk',
+          'luci-app-tomato-tunnel_1.9.2_aarch64_generic.ipk',
           'tomato-tunnel-xray_26.11.9_aarch64_generic.ipk']
-      and ipk[0][3].startswith('ef16746e'))
+      and ipk[0][3].startswith('97bfe845'))
 check('boot pertama core openclash ke clash_meta',
       'DZAWRT_OPENCLASH_CORE_DIR:-/etc/openclash/core' in mod.INSTALL
       and 'clash_meta' in mod.INSTALL
-      and 'apk add --allow-untrusted "$APPS_DIR"/*.apk' in mod.INSTALL
-      and 'opkg install "$APPS_DIR"/*.ipk' in mod.INSTALL
+      and 'apk add --allow-untrusted --force-non-repository "$f"' in mod.INSTALL
+      and 'opkg install "$f"' in mod.INSTALL
       and 'exit "$rc"' in mod.INSTALL)
 check('uci-defaults adguard tidak mengarahkan dnsmasq sebelum wizard',
       '127.0.0.1#5353' in mod.ADGUARD_DEFAULTS
@@ -311,8 +311,10 @@ pilihan = ('profil=umum,nikki=on,openclash=off,tomato=off,adguard=on,'
 notes = run(['bash', str(root / 'scripts/make-notes.sh'), 'official',
              '25.12.7', '25.12.7', '2048', 'wwand', pilihan]).stdout
 for kata in ['# NanoPi R5S umum — OpenWrt Official 25.12.7',
-             "## What's new", 'Boot fix:', '## Pembaruan',
-             'Perbaikan boot:', '## Selected options / Pilihan terpilih',
+             "## What's new", 'Bundled apps:', 'Latest public patch',
+             '## Pembaruan', 'Aplikasi tertanam:',
+             'Patch publik terbaru',
+             '## Selected options / Pilihan terpilih',
              '- Profile / Profil: umum',
              '- Source / Sumber: OpenWrt Official 25.12.7',
              '- Rootfs: 2048 MiB',
@@ -353,7 +355,7 @@ check('notes starlink centang persis tanpa modem',
       and '- Modem manager / Manajer modem: none (Starlink profile)'
           in notes3
       and '- modemdata: off' in notes3
-      and 'RNDIS/CDC-Ether' in notes3)
+      and 'none (Starlink profile)' in notes3)
 for nama_notes, teks_notes in [('notes', notes), ('notes2', notes2),
                                ('notes3', notes3)]:
     rendah = teks_notes.lower()
@@ -639,6 +641,10 @@ check('tinyfm on alat off terpisah',
 check('cache ImageBuilder terverifikasi SHA',
       'DZAWRT_IB_CACHE' in (root / 'scripts/build-r5s.sh').read_text()
       and 'actions/cache@v4' in wf)
+check('gerbang verifikasi boot + cek update aplikasi ada',
+      'verify-boot-r5s.py' in (root / 'scripts/build-r5s.sh').read_text()
+      and (root / 'scripts/update-apps.py').exists()
+      and 'update-apps.py' in (root / '.github/workflows/builder-nanopi-r5s.yml').read_text())
 check('workflow tes tiap push ada',
       (root / 'workflow-siap/tests.yml').exists()
       and 'push:' in (root / 'workflow-siap/tests.yml').read_text())

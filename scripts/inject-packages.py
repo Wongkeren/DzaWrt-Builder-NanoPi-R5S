@@ -41,7 +41,7 @@ for f in $files; do
   case "$f" in
     # Timeout + stdin tertutup wajib: install/postinst yang menggantung
     # tanpa batas tidak boleh menahan installer boot pertama selamanya.
-    *.apk) timeout 300 apk add --allow-untrusted "$f" </dev/null ;;
+    *.apk) timeout 300 apk add --allow-untrusted --force-non-repository "$f" </dev/null ;;
     *.ipk) timeout 300 opkg install "$f" </dev/null ;;
   esac
   st=$?
@@ -112,6 +112,11 @@ start() {
     # mewarisi fd dan tidak mengunci installer boot berikutnya.
     # Gagal lock/installer: penanda tidak ditulis, log jujur, dan
     # installer dicoba lagi boot berikutnya tanpa menahan boot ini.
+    # Gagal (mis. belum ada internet) dicoba lagi tiap 60 detik
+    # sampai 30 kali di boot yang sama, tanpa menunggu boot
+    # berikutnya; lock dilepas di antara percobaan.
+    percobaan=1
+    while :; do
     flock -w "${DZAWRT_FIRSTBOOT_LOCK_WAIT:-1920}" -E 75 -o \\
       "${DZAWRT_FIRSTBOOT_LOCK:-/tmp/dzawrt-firstboot.lock}" \\
       sh -c '
@@ -123,6 +128,11 @@ start() {
         exit "$rc"
       ' sh "$marker" "$installer" </dev/null
     rc=$?
+      [ "$rc" = 0 ] && break
+      [ "$percobaan" -ge "${DZAWRT_FIRSTBOOT_RETRY_MAX:-30}" ] && break
+      percobaan=$((percobaan+1))
+      sleep "${DZAWRT_FIRSTBOOT_RETRY_WAIT:-60}"
+    done
     if [ "$rc" != 0 ]; then
       echo "== Installer package DzaWrt gagal rc=$rc $(date); penanda .installed tidak ditulis, dicoba lagi boot berikutnya ==" >> "$log" 2>/dev/null
     fi
