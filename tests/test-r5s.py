@@ -35,7 +35,10 @@ for sh in ['scripts/build-r5s.sh', 'scripts/make-notes.sh',
 check('sintaks sh overlay', run(
     ['sh', '-n', str(root / 'files/etc/uci-defaults/99-dzawrt-r5s')]).returncode == 0)
 _uc=(root/'files/etc/uci-defaults/99-dzawrt-r5s').read_text()
-check('custom boot lengkap NanoPi', all(x in _uc for x in ["hostname='Dza-Wrt'","Asia/Jakarta","id.pool.ntp.org",'/etc/banner','12d1:15c1','413c:81d7','passwd root','luci-static/material','tether_$DEV',"metric='20'",'tether_usb0','tether_eth1']))
+check('custom boot lengkap NanoPi', all(x in _uc for x in ["hostname='Dza-Wrt'","Asia/Jakarta","id.pool.ntp.org",'/etc/banner','12d1:15c1','413c:81d7','passwd root','luci-static/material',"metric='20'",'tether_usb0',"dhcp.lan.authoritative='1'"]))
+check('LAN R5S eth1/eth2 tidak jadi tethering DHCP client',
+      'delete network.tether_eth1' in _uc
+      and "device='eth1'" not in _uc and 'for DEV in usb0 eth1' not in _uc)
 for py in ['scripts/inject-packages.py', 'scripts/inject-apps.py']:
     check(f'sintaks python {py}', run(
         [sys.executable, '-m', 'py_compile', str(root / py)]).returncode == 0)

@@ -25,24 +25,25 @@ if [ -f /etc/config/ttyd ]; then
   /etc/init.d/ttyd enable 2>/dev/null
 fi
 [ -d /www/luci-static/material ] && uci set luci.main.mediaurlbase='/luci-static/material' && uci commit luci
-# Tethering HP otomatis metric 20 zona wan. eth1 hanya dipakai bila
-# belum menjadi device WAN/LAN bawaan R5S, agar port kedua tidak bentrok.
-for DEV in usb0 eth1; do
-  if [ "$DEV" = eth1 ] && uci show network 2>/dev/null | grep -q "device='eth1'"; then
-    continue
-  fi
-  IF="tether_$DEV"
-  uci set network.$IF=interface
-  uci set network.$IF.proto='dhcp'
-  uci set network.$IF.device="$DEV"
-  uci set network.$IF.metric='20'
-done
+# Peta port NanoPi R5S bawaan OpenWrt: WAN eth0, LAN br-lan berisi
+# eth1 + eth2. eth1/eth2 adalah port LAN pemberi DHCP, tidak boleh
+# dijadikan interface DHCP client tethering (bentrok dengan bridge).
+# Tethering HP hanya lewat USB (usb0), metric 20 zona wan.
+uci -q delete network.tether_eth1
+uci set network.tether_usb0=interface
+uci set network.tether_usb0.proto='dhcp'
+uci set network.tether_usb0.device='usb0'
+uci set network.tether_usb0.metric='20'
 uci commit network 2>/dev/null
 for Z in $(uci show firewall 2>/dev/null | grep "=zone" | cut -d. -f2 | cut -d= -f1); do
   if [ "$(uci -q get firewall.$Z.name)" = "wan" ]; then
+    uci -q del_list firewall.$Z.network='tether_eth1'
     uci add_list firewall.$Z.network='tether_usb0'
-    uci -q get network.tether_eth1 >/dev/null && uci add_list firewall.$Z.network='tether_eth1'
   fi
 done
 uci commit firewall 2>/dev/null
+# DHCP LAN authoritative sejak boot pertama: client langsung percaya
+# dan cepat dapat IP, tidak menunggu panggilan DHCP berulang.
+uci set dhcp.lan.authoritative='1' 2>/dev/null
+uci commit dhcp 2>/dev/null
 exit 0
