@@ -11,13 +11,14 @@ POS=()
 for a in "$@"; do
   case "$a" in
     --dry-run) DRY_RUN=1 ;;
-    profil=*|nikki=*|openclash=*|tomato=*|adguard=*|jarviswrt=*|panel_dzawrt=*|optimasi_starlink=*|tinyfilemanager=*|alat_tambahan=*)
+    profil=*|nikki=*|openclash=*|tomato=*|adguard=*|jarviswrt=*|tailscale=*|panel_dzawrt=*|optimasi_starlink=*|tinyfilemanager=*|alat_tambahan=*)
       k="${a%%=*}"; v="${a#*=}"
       case "$k" in
         profil) PROFIL="$v" ;;
         nikki) NIKKI="$v" ;; openclash) OPENCLASH="$v" ;;
         tomato) TOMATO="$v" ;; adguard) ADGUARD="$v" ;;
         jarviswrt) JARVISWRT="$v" ;;
+        tailscale) TAILSCALE="$v" ;;
         panel_dzawrt) PANEL_DZAWRT="$v" ;;
         optimasi_starlink) OPTIMASI_STARLINK="$v" ;;
         tinyfilemanager) TINYFILEMANAGER="$v" ;;
@@ -42,6 +43,7 @@ OPENCLASH="$(bool openclash "${OPENCLASH:-false}")"
 TOMATO="$(bool tomato "${TOMATO:-false}")"
 ADGUARD="$(bool adguard "${ADGUARD:-false}")"
 JARVISWRT="$(bool jarviswrt "${JARVISWRT:-false}")"
+TAILSCALE="$(bool tailscale "${TAILSCALE:-false}")"
 PANEL_DZAWRT="$(bool panel_dzawrt "${PANEL_DZAWRT:-true}")"
 OPTIMASI_STARLINK="$(bool optimasi_starlink "${OPTIMASI_STARLINK:-false}")"
 TINYFILEMANAGER="$(bool tinyfilemanager "${TINYFILEMANAGER:-true}")"
@@ -104,7 +106,7 @@ case "$PKGVER" in
     fi
     [ "$PROFIL" = umum ] && echo "PERINGATAN: modemdata hanya .apk cabang 25, dilewati untuk $PILIH." >&2 ;;
 esac
-PILIHAN="profil=$PROFIL,nikki=$NIKKI,openclash=$OPENCLASH,tomato=$TOMATO,adguard=$ADGUARD,jarviswrt=$JARVISWRT,panel_dzawrt=$PANEL_DZAWRT,optimasi_starlink=$OPTIMASI_STARLINK,tinyfilemanager=$TINYFILEMANAGER,alat_tambahan=$ALAT_TAMBAHAN,$([ "$PROFIL" = starlink ] && echo modemdata=off || echo modemdata=selalu-25)"
+PILIHAN="profil=$PROFIL,nikki=$NIKKI,openclash=$OPENCLASH,tomato=$TOMATO,adguard=$ADGUARD,jarviswrt=$JARVISWRT,tailscale=$TAILSCALE,panel_dzawrt=$PANEL_DZAWRT,optimasi_starlink=$OPTIMASI_STARLINK,tinyfilemanager=$TINYFILEMANAGER,alat_tambahan=$ALAT_TAMBAHAN,$([ "$PROFIL" = starlink ] && echo modemdata=off || echo modemdata=selalu-25)"
 daftar() { # pasangan nama=nilai... -> nama yang on, koma; '-' bila kosong
   local out="" p
   for p in "$@"; do [ "${p#*=}" = on ] && out="${out:+$out,}${p%%=*}"; done
@@ -127,7 +129,16 @@ if [ "$ADGUARD" = on ]; then
   esac
 fi
 [ "$OPTIMASI_STARLINK" = on ] && DEPS="$DEPS sqm-scripts kmod-sched-cake"
-[ "$JARVISWRT" = on ] && DEPS="$DEPS tailscale"
+# Tailscale + LuCI kayak STB: checkbox sendiri, JarvisWrt otomatis
+# menyertakan keduanya. LuCI Tailscale Community hanya feed cabang
+# 25; cabang 24 hanya package tailscale-nya.
+if [ "$TAILSCALE" = on ] || [ "$JARVISWRT" = on ]; then
+  DEPS="$DEPS tailscale"
+  case "$PKGVER" in
+    25.*) DEPS="$DEPS luci-app-tailscale-community" ;;
+    *) echo "PERINGATAN: LuCI Tailscale Community tidak ada di cabang 24, hanya tailscale." >&2 ;;
+  esac
+fi
 MODEMPKG=""; [ "$PROFIL" = umum ] && MODEMPKG="$(bash scripts/modem-packages.sh "$MODEM")"
 # Package aplikasi/utilitas disamakan dengan builder STB HG680P agar tidak
 # ada yang tertinggal di salah satu; yang boleh berbeda hanya package

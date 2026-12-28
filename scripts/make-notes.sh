@@ -38,6 +38,7 @@ tambah_app openclash "OpenClash $V_OPENCLASH (mihomo $V_MIHOMO)"
 tambah_app tomato "Tomato $V_TOMATO"
 tambah_app adguard "AdGuard Home"
 tambah_app jarviswrt "JarvisWrt"
+tambah_app tailscale "Tailscale + LuCI"
 tambah_app panel_dzawrt "Panel DzaWrt"
 tambah_app optimasi_starlink "Optimasi Starlink"
 tambah_app tinyfilemanager "Tiny File Manager"
@@ -77,6 +78,7 @@ centang "OpenClash" openclash
 centang "Tomato Tunnel + xray" tomato
 centang "AdGuard Home" adguard
 centang "JarvisWrt" jarviswrt
+centang "Tailscale + LuCI" tailscale
 centang "Panel DzaWrt" panel_dzawrt
 centang "Optimasi Starlink" optimasi_starlink
 centang "Tiny File Manager + PHP" tinyfilemanager

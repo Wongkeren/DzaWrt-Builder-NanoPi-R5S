@@ -39,7 +39,11 @@ on:
         type: boolean
         default: false
       jarviswrt:
-        description: JarvisWrt (saklar Remote bawaan OFF)
+        description: JarvisWrt (saklar Remote bawaan OFF, otomatis menyertakan Tailscale + LuCI)
+        type: boolean
+        default: false
+      tailscale:
+        description: Tailscale + LuCI Tailscale Community (LuCI hanya cabang 25)
         type: boolean
         default: false
       optimasi_starlink:
@@ -86,6 +90,7 @@ jobs:
           TOMATO: '${{ inputs.tomato }}'
           ADGUARD: '${{ inputs.adguard }}'
           JARVISWRT: '${{ inputs.jarviswrt }}'
+          TAILSCALE: '${{ inputs.tailscale }}'
           OPTIMASI_STARLINK: '${{ inputs.optimasi_starlink }}'
           PANEL_DZAWRT: '${{ inputs.panel_dzawrt }}'
           TINYFILEMANAGER: '${{ inputs.tinyfilemanager }}'
