@@ -38,7 +38,11 @@ tambah_app openclash "OpenClash $V_OPENCLASH (mihomo $V_MIHOMO)"
 tambah_app tomato "Tomato $V_TOMATO"
 tambah_app adguard "AdGuard Home"
 tambah_app jarviswrt "JarvisWrt"
-tambah_app tailscale "Tailscale + LuCI"
+# JarvisWrt otomatis menyertakan Tailscale + LuCI, tampilkan juga.
+if [ "$(nilai tailscale)" = on ] || [ "$(nilai jarviswrt)" = on ]; then
+  APPS_EN="${APPS_EN:+$APPS_EN, }Tailscale + LuCI"
+  APPS_ID="${APPS_ID:+$APPS_ID, }Tailscale + LuCI"
+fi
 tambah_app panel_dzawrt "Panel DzaWrt"
 tambah_app optimasi_starlink "Optimasi Starlink"
 tambah_app tinyfilemanager "Tiny File Manager"
