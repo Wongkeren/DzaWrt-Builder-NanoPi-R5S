@@ -206,6 +206,89 @@ start() {
 }
 """
 
+# Saklar AdGuard Home di LuCI (Services > AdGuard On/Off): halaman
+# resmi hanya menampilkan status, tidak ada tombol matikan/hidupkan.
+ADGUARD_TOGGLE_HELPER = '''#!/bin/sh
+# dzawrt-adguard-toggle enable|disable|status
+INIT="${DZAWRT_AGH_INIT:-/etc/init.d/adguardhome}"
+GUARD="${DZAWRT_AGH_GUARD_BIN:-/usr/libexec/dzawrt-adguard-dns-guard}"
+case "$1" in
+  enable)
+    "$INIT" enable </dev/null >/dev/null 2>&1
+    "$INIT" start </dev/null >/dev/null 2>&1
+    echo enabled ;;
+  disable)
+    "$INIT" stop </dev/null >/dev/null 2>&1
+    "$INIT" disable </dev/null >/dev/null 2>&1
+    # Lepas redirect DNS dnsmasq sekarang juga, jangan tunggu monitor.
+    [ -x "$GUARD" ] && timeout 15 "$GUARD" release </dev/null >/dev/null 2>&1
+    echo disabled ;;
+  status)
+    if pidof AdGuardHome >/dev/null 2>&1; then echo running; else echo stopped; fi
+    if [ -e /etc/rc.d/S*adguardhome ] || ls /etc/rc.d/S*adguardhome >/dev/null 2>&1; then
+      echo enabled
+    else
+      echo disabled
+    fi ;;
+  *) echo "pakai: $0 enable|disable|status" >&2; exit 1 ;;
+esac
+'''
+ADGUARD_TOGGLE_MENU = """{
+  "admin/services/adguardhome-toggle": {
+    "title": "AdGuard On/Off",
+    "order": 61,
+    "action": { "type": "view", "path": "adguardhome/toggle" },
+    "depends": { "acl": [ "luci-app-adguardhome-toggle" ] }
+  }
+}
+"""
+ADGUARD_TOGGLE_ACL = """{
+  "luci-app-adguardhome-toggle": {
+    "description": "Saklar AdGuard Home DzaWrt",
+    "read": { "file": { "/usr/libexec/dzawrt-adguard-toggle": [ "exec" ] } },
+    "write": { "file": { "/usr/libexec/dzawrt-adguard-toggle": [ "exec" ] } }
+  }
+}
+"""
+ADGUARD_TOGGLE_VIEW = '''\'use strict\';
+\'require fs\';
+\'require ui\';
+\'require view\';
+return view.extend({
+  load: function() {
+    return fs.exec(\'/usr/libexec/dzawrt-adguard-toggle\', [\'status\'])
+      .then(function(res) { return (res.stdout || \'\').trim().split(\'\\n\'); })
+      .catch(function() { return [\'stopped\', \'disabled\']; });
+  },
+  render: function(status) {
+    var running = status[0] === \'running\';
+    var enabled = status[1] === \'enabled\';
+    function aksi(cmd) {
+      return fs.exec(\'/usr/libexec/dzawrt-adguard-toggle\', [cmd])
+        .then(function() { window.location.reload(); })
+        .catch(function(e) { ui.addNotification(null, E(\'p\', e.message)); });
+    }
+    return E(\'div\', { \'class\': \'cbi-map\' }, [
+      E(\'h2\', _(\'AdGuard Home On/Off\')),
+      E(\'div\', { \'class\': \'cbi-section\' }, [
+        E(\'p\', _(\'Status: \') + (running ? _(\'Running\') : _(\'Not running\'))
+          + \' / \' + (enabled ? _(\'Enabled at boot\') : _(\'Disabled at boot\'))),
+        E(\'p\', _(\'Disable stops AdGuard Home, prevents it starting at boot, and releases the DNS redirect so clients keep working.\')),
+        E(\'button\', {
+          \'class\': \'btn cbi-button cbi-button-apply\',
+          \'click\': function() { return aksi(\'enable\'); }
+        }, _(\'Enable\')),
+        \' \',
+        E(\'button\', {
+          \'class\': \'btn cbi-button cbi-button-negative\',
+          \'click\': function() { return aksi(\'disable\'); }
+        }, _(\'Disable\'))
+      ])
+    ]);
+  }
+});
+'''
+
 ADGUARD_DEFAULTS = '''#!/bin/sh
 # Boot pertama: dnsmasq TIDAK diarahkan ke AdGuard 127.0.0.1#5353
 # sebelum wizard selesai dan listener menjawab. Penjaga
@@ -590,6 +673,19 @@ def main(argv):
         glink = rcd / 'S18dzawrt-adguard-dns-guard'
         glink.unlink(missing_ok=True)
         glink.symlink_to('../init.d/dzawrt-adguard-dns-guard')
+        # Saklar AdGuard On/Off di LuCI.
+        helper = overlay / 'usr/libexec/dzawrt-adguard-toggle'
+        helper.write_text(ADGUARD_TOGGLE_HELPER)
+        helper.chmod(0o755)
+        menu = overlay / 'usr/share/luci/menu.d/luci-app-adguardhome-toggle.json'
+        menu.parent.mkdir(parents=True, exist_ok=True)
+        menu.write_text(ADGUARD_TOGGLE_MENU)
+        acl = overlay / 'usr/share/rpcd/acl.d/luci-app-adguardhome-toggle.json'
+        acl.parent.mkdir(parents=True, exist_ok=True)
+        acl.write_text(ADGUARD_TOGGLE_ACL)
+        view = overlay / 'www/luci-static/resources/view/adguardhome/toggle.js'
+        view.parent.mkdir(parents=True, exist_ok=True)
+        view.write_text(ADGUARD_TOGGLE_VIEW)
     print(f'{len(list(dest.iterdir()))} berkas aplikasi tertanam di '
           f'/root/dzawrt-apps + pemasang boot pertama offline')
     return 0
