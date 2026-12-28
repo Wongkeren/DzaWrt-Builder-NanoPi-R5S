@@ -649,5 +649,11 @@ check('workflow tes tiap push ada',
       (root / 'workflow-siap/tests.yml').exists()
       and 'push:' in (root / 'workflow-siap/tests.yml').read_text())
 
+_signing_key = root / 'files/etc/apk/keys/dzawrt-signing.pub'
+check('kunci publik tanda tangan paket DzaWrt di overlay',
+      _signing_key.exists()
+      and 'BEGIN PUBLIC KEY' in _signing_key.read_text()
+      and 'END PUBLIC KEY' in _signing_key.read_text())
+
 print(f'{sum(ok)}/{len(ok)} lulus')
 sys.exit(0 if all(ok) else 1)
