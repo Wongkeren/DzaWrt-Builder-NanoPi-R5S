@@ -229,7 +229,9 @@ python3 scripts/verify-boot-r5s.py dist/*.img.gz
 # Image sysupgrade punya metadata ekor sesudah gzip; cek magic saja.
 for f in dist/*.img.gz; do [ "$(head -c2 "$f" | od -An -tx1 | tr -d ' \n')" = 1f8b ] || { echo "Bukan gzip: $f"; exit 1; }; done
 (cd dist && sha256sum *.img.gz > SHA256SUMS.txt)
-bash scripts/make-notes.sh "$SUMBER" "$VERSI" "$PKGVER" "$ROOTFS_MIB" "$MODEM" "$PILIHAN" > dist/notes.md
+# Versi kernel persis dari manifest ImageBuilder untuk catatan Release.
+KERNEL="$(grep -h '^kernel - ' "$IBDIR"/bin/targets/*/*/*.manifest 2>/dev/null | head -1 | sed 's/^kernel - //; s/~.*//')"
+DZAWRT_KERNEL="$KERNEL" bash scripts/make-notes.sh "$SUMBER" "$VERSI" "$PKGVER" "$ROOTFS_MIB" "$MODEM" "$PILIHAN" > dist/notes.md
 # Sumber kebenaran versi persis untuk tag/judul Release.
 printf '%s-%s\n' "$SUMBER" "$VERSI" > dist/version.txt
 echo "Versi persis hasil deteksi otomatis: $SUMBER-$VERSI"

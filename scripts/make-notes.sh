@@ -42,19 +42,25 @@ tambah_app panel_dzawrt "Panel DzaWrt"
 tambah_app optimasi_starlink "Optimasi Starlink"
 tambah_app tinyfilemanager "Tiny File Manager"
 [ -n "$APPS_EN" ] || { APPS_EN="none"; APPS_ID="tidak ada"; }
+# Kernel persis dari manifest ImageBuilder (DZAWRT_KERNEL); tanpa itu
+# seri kernel cabangnya (25.12 = 6.12, 24.10 = 6.6).
+KERNEL="${DZAWRT_KERNEL:-}"
+if [ -z "$KERNEL" ]; then
+  case "$VERSI" in 25.12*) KERNEL="6.12";; 24.10*) KERNEL="6.6";; *) KERNEL="-";; esac
+fi
 PATCH_PUBLIK="$(git rev-parse --short=7 HEAD 2>/dev/null || echo -)"
 SUBJEK_PUBLIK="$(git log -1 --pretty=%s 2>/dev/null || echo -)"
 cat <<EOF
 # NanoPi R5S $PROFIL — $NAMA $VERSI
 
 ## What's new
-- $NAMA $VERSI, rootfs $MIB MiB, modem manager: $MODEM_TEKS.
+- $NAMA $VERSI (kernel $KERNEL), rootfs $MIB MiB, modem manager: $MODEM_TEKS.
 - Bundled apps: $APPS_EN. Embedded apps install offline on first boot; if there is no internet yet, installation retries by itself every 60 seconds up to 30 times.
 - Latest public patch $PATCH_PUBLIK: $SUBJEK_PUBLIK.
 - First boot: wait about 1-2 minutes, LAN ports eth1/eth2 give DHCP at 192.168.1.1, WAN is eth0. For eMMC via RKDevTool/maskrom, extract the .img.gz to .img first and write it at address 0x00000000.
 
 ## Pembaruan
-- $NAMA $VERSI, rootfs $MIB MiB, manajer modem: $MODEM_TEKS.
+- $NAMA $VERSI (kernel $KERNEL), rootfs $MIB MiB, manajer modem: $MODEM_TEKS.
 - Aplikasi tertanam: $APPS_ID. Aplikasi tertanam terpasang offline pada boot pertama; bila internet belum ada, pemasangan dicoba lagi sendiri tiap 60 detik sampai 30 kali.
 - Patch publik terbaru $PATCH_PUBLIK: $SUBJEK_PUBLIK.
 - Boot pertama: tunggu sekitar 1-2 menit, port LAN eth1/eth2 memberi DHCP di 192.168.1.1, WAN eth0. Untuk eMMC lewat RKDevTool/maskrom, ekstrak .img.gz menjadi .img dulu lalu tulis di alamat 0x00000000.
