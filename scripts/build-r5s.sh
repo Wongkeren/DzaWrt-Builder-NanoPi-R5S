@@ -70,6 +70,15 @@ resolve_ver() { # cabang minimum
   if [ "$DRY_RUN" = 1 ] && [ -z "${DZAWRT_VERSION_LISTING_FILE:-}" ]; then echo "$2";
   else python3 scripts/resolve-openwrt-version.py "$1" "$2" imagebuilder rockchip-armv8; fi
 }
+# ImmortalWrt juga auto-update: patch terbaru cabangnya dari listing
+# resmi ImmortalWrt, dropdown hanya minimum (25.12.2 / 24.10.7).
+resolve_ver_immortal() { # cabang minimum
+  if [ "$DRY_RUN" = 1 ] && [ -z "${DZAWRT_VERSION_LISTING_FILE:-}" ]; then echo "$2";
+  else DZAWRT_VERSION_SOURCES="https://downloads.immortalwrt.org/releases/" \
+       DZAWRT_VERSION_BASE="https://downloads.immortalwrt.org/releases" \
+       DZAWRT_VERSION_PREFIX="immortalwrt" \
+       python3 scripts/resolve-openwrt-version.py "$1" "$2" imagebuilder rockchip-armv8; fi
+}
 case "$PILIH" in
   official-25.12|official-25.12.*) SUMBER=official; PREFIX=openwrt; BASE=https://downloads.openwrt.org/releases
     MIN="${PILIH#official-}"; case "$MIN" in 25.12) MIN=25.12.7;; esac
@@ -77,8 +86,12 @@ case "$PILIH" in
   official-24.10|official-24.10.*) SUMBER=official; PREFIX=openwrt; BASE=https://downloads.openwrt.org/releases
     MIN="${PILIH#official-}"; case "$MIN" in 24.10) MIN=24.10.8;; esac
     VERSI="$(resolve_ver 24.10 "$MIN")"; PKGVER="$VERSI" ;;
-  immortal-25.12.2) SUMBER=immortal; VERSI=25.12.2; PREFIX=immortalwrt; BASE=https://downloads.immortalwrt.org/releases; PKGVER="$(resolve_ver 25.12 25.12.7)" ;;
-  immortal-24.10.7) SUMBER=immortal; VERSI=24.10.7; PREFIX=immortalwrt; BASE=https://downloads.immortalwrt.org/releases; PKGVER="$(resolve_ver 24.10 24.10.8)" ;;
+  immortal-25.12|immortal-25.12.*) SUMBER=immortal; PREFIX=immortalwrt; BASE=https://downloads.immortalwrt.org/releases
+    MIN="${PILIH#immortal-}"; case "$MIN" in 25.12) MIN=25.12.2;; esac
+    VERSI="$(resolve_ver_immortal 25.12 "$MIN")"; PKGVER="$(resolve_ver 25.12 25.12.7)" ;;
+  immortal-24.10|immortal-24.10.*) SUMBER=immortal; PREFIX=immortalwrt; BASE=https://downloads.immortalwrt.org/releases
+    MIN="${PILIH#immortal-}"; case "$MIN" in 24.10) MIN=24.10.7;; esac
+    VERSI="$(resolve_ver_immortal 24.10 "$MIN")"; PKGVER="$(resolve_ver 24.10 24.10.8)" ;;
   *) echo "Pilihan tidak dikenal: $PILIH"; exit 1 ;;
 esac
 # Nikki/OpenClash ada .ipk 24, .apk 25; wwand+modemdata hanya .apk 25.

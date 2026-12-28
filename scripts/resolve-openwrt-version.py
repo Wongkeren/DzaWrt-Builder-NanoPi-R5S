@@ -83,15 +83,20 @@ def available(version, kind, target):
             return version in versions
         except Exception:
             return False
-    name = {'imagebuilder': f'openwrt-imagebuilder-{version}-{target}.Linux-x86_64.tar.zst',
-            'sdk': f'openwrt-sdk-{version}-{target}_gcc-14.3.0_musl.Linux-x86_64.tar.zst'}[kind]
+    prefix = os.environ.get('DZAWRT_VERSION_PREFIX', 'openwrt')
+    base = os.environ.get('DZAWRT_VERSION_BASE',
+                          'https://downloads.openwrt.org/releases')
+    name = {'imagebuilder': f'{prefix}-imagebuilder-{version}-{target}.Linux-x86_64.tar.zst',
+            'sdk': f'{prefix}-sdk-{version}-{target}_gcc-14.3.0_musl.Linux-x86_64.tar.zst'}[kind]
     t = target.replace('-', '/', 1)
-    return head_ok(f'https://downloads.openwrt.org/releases/{version}/targets/{t}/{name}')
+    return head_ok(f'{base}/{version}/targets/{t}/{name}')
 
 FLOORS = {'25.12': '25.12.7', '24.10': '24.10.8'}
 
 def resolve(branch, minimum, kind='imagebuilder', target='rockchip-armv8'):
-    floor = FLOORS.get(branch)
+    # Lantai minimum hanya untuk OpenWrt resmi; ImmortalWrt rilisnya
+    # tertinggal (mis. 25.12.2 saat resmi 25.12.7).
+    floor = FLOORS.get(branch) if not os.environ.get('DZAWRT_VERSION_BASE') else None
     if floor and int(minimum.split('.')[2]) < int(floor.split('.')[2]):
         minimum = floor
     sources = [s for s in os.environ.get(
