@@ -4,11 +4,11 @@ Pemakaian: inject-apps.py [--dry-run] [--tanpa-modemdata] <pkgver> <overlay> [da
 AdGuard: inti via package ImageBuilder; LuCI resmi cabang 25, cabang 24 LuCI
 AdGuard Home 24 buatan DzaWrt 1.0.2-r1 vendor .ipk tertanam; modemdata .apk 25 saja.
 """
-import base64, hashlib, io, os, pathlib, shutil, sys, tarfile
+import base64, hashlib, io, json, os, pathlib, re, shutil, sys, tarfile
 import urllib.request
 
 UA = {'User-Agent': 'DzaWrt-Builder/1.0'}
-APPS = ('nikki', 'openclash', 'tomato', 'adguard')
+APPS = ('dzatunnel', 'nikki', 'openclash', 'tomato', 'adguard')
 NIKKI_FEED = 'https://nikkinikki.pages.dev/openwrt-25.12/aarch64_generic/nikki/'
 NIKKI = [
     ('luci-app-nikki-1.27.0-r1.apk', NIKKI_FEED + 'luci-app-nikki-1.27.0-r1.apk',
@@ -512,6 +512,64 @@ stop_service() {
 """
 
 
+# DzaTunnel: dari feed/release package builder DzaWrt sendiri (bukan
+# Nikki), selalu versi terbaru yang terbit, SHA256 dari digest asset
+# GitHub diverifikasi saat unduh. Cabang 25 dari release feed tetap
+# dzawrt-feed-25.12; cabang 24 .ipk dari release package 24 terbaru.
+DZAWRT_FEED_URL = ('https://github.com/Wongkeren/'
+                   'DzaWrt-Builder-Package-OpenWrt/releases/download/'
+                   'dzawrt-feed-25.12/packages.adb')
+DZAWRT_PKG_REPO = 'Wongkeren/DzaWrt-Builder-Package-OpenWrt'
+
+
+def _gh_assets(tag=None):
+    import os
+    headers = dict(UA)
+    token = os.environ.get('GH_TOKEN') or os.environ.get('GITHUB_TOKEN')
+    if token:
+        headers['Authorization'] = 'Bearer ' + token
+    if tag:
+        urls = [f'https://api.github.com/repos/{DZAWRT_PKG_REPO}'
+                f'/releases/tags/{tag}']
+    else:
+        urls = [f'https://api.github.com/repos/{DZAWRT_PKG_REPO}'
+                '/releases?per_page=30']
+    for url in urls:
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req, timeout=120) as r:
+            data = json.load(r)
+        for rel in ([data] if tag else data):
+            yield rel.get('assets') or []
+
+
+def dzatunnel_items(version):
+    """[(file, url, sha256)] dzatunnel + mihomo-meta terbaru kita."""
+    if version.startswith('25.'):
+        pola = (re.compile(r'^dzatunnel-[\d.]+-r\d+\.apk$'),
+                re.compile(r'^mihomo-meta-[\d.]+-r\d+\.apk$'))
+        sumber = _gh_assets('dzawrt-feed-25.12')
+    else:
+        pola = (re.compile(r'^dzatunnel_[\d.]+-r\d+_all\.ipk$'),
+                re.compile(r'^mihomo-meta_[\d.]+-r\d+_aarch64_generic\.ipk$'))
+        sumber = _gh_assets()
+    for assets in sumber:
+        pilih = []
+        for rx in pola:
+            cocok = [a for a in assets if rx.match(a.get('name', ''))]
+            if cocok:
+                a = sorted(cocok, key=lambda x: x['name'])[-1]
+                sha = (a.get('digest') or '').removeprefix('sha256:')
+                if not re.fullmatch(r'[0-9a-f]{64}', sha):
+                    sys.exit(f"Digest SHA256 asset {a['name']} tidak ada")
+                pilih.append((a['name'], a['browser_download_url'], sha))
+        if len(pilih) == 2:
+            return pilih
+    sys.exit('dzatunnel + mihomo-meta tidak ditemukan di release '
+             'package builder DzaWrt')
+
+
+
+
 def truthy(value):
     return str(value).strip().lower() in ('true', 'on', '1', 'yes', 'ya')
 
@@ -532,6 +590,9 @@ def plan(version, picked):
     """Rencana unduhan [(app, berkas, url, sha256)] sesuai pilihan."""
     ext = 'apk' if version.startswith('25.') else 'ipk'
     items = []
+    if 'dzatunnel' in picked:
+        items.append(('dzatunnel-feed', 'dzatunnel+mihomo-meta',
+                      DZAWRT_FEED_URL, 'dari-feed'))
     if 'nikki' in picked and ext == 'apk':
         items += [('nikki',) + t for t in NIKKI]
     elif 'nikki' in picked:
@@ -600,6 +661,14 @@ def main(argv):
     dest = overlay / 'root/dzawrt-apps'
     dest.mkdir(parents=True, exist_ok=True)
     for item in items:
+        if item[0] == 'dzatunnel-feed':
+            for n, u, s in dzatunnel_items(version):
+                data = fetch(u)
+                if hashlib.sha256(data).hexdigest() != s:
+                    raise SystemExit(f'GAGAL: SHA256 {n} tidak cocok')
+                (dest / n).write_bytes(data)
+                print(f'DzaTunnel tertanam: {n} sha256={s}')
+            continue
         app, name, url, sha = item[:4]
         data = fetch(url)
         digest = hashlib.sha256(data).hexdigest()
@@ -644,6 +713,12 @@ def main(argv):
                              f'({digest} != {sha}); build berhenti.')
         (dest / name).write_bytes(data)
         print(f'LuCI AdGuard Home 24 DzaWrt tertanam: {name} sha256={digest}')
+    if 'dzatunnel' in picked and version.startswith('25.'):
+        feed = overlay / 'etc/apk/repositories.d/customfeeds.list'
+        feed.parent.mkdir(parents=True, exist_ok=True)
+        lama = feed.read_text() if feed.is_file() else ''
+        if DZAWRT_FEED_URL not in lama:
+            feed.write_text(lama + DZAWRT_FEED_URL + '\n')
     shutil.rmtree(overlay / 'root/dzawrt-apps-vendor', ignore_errors=True)
     defaults = overlay / 'etc/uci-defaults'
     defaults.mkdir(parents=True, exist_ok=True)

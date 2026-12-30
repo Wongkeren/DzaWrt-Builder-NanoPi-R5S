@@ -11,11 +11,11 @@ POS=()
 for a in "$@"; do
   case "$a" in
     --dry-run) DRY_RUN=1 ;;
-    profil=*|nikki=*|openclash=*|tomato=*|adguard=*|jarviswrt=*|tailscale=*|panel_dzawrt=*|optimasi_starlink=*|tinyfilemanager=*|alat_tambahan=*)
+    profil=*|dzatunnel=*|nikki=*|openclash=*|tomato=*|adguard=*|jarviswrt=*|tailscale=*|panel_dzawrt=*|optimasi_starlink=*|tinyfilemanager=*|alat_tambahan=*)
       k="${a%%=*}"; v="${a#*=}"
       case "$k" in
         profil) PROFIL="$v" ;;
-        nikki) NIKKI="$v" ;; openclash) OPENCLASH="$v" ;;
+        dzatunnel) DZATUNNEL="$v" ;; nikki) NIKKI="$v" ;; openclash) OPENCLASH="$v" ;;
         tomato) TOMATO="$v" ;; adguard) ADGUARD="$v" ;;
         jarviswrt) JARVISWRT="$v" ;;
         tailscale) TAILSCALE="$v" ;;
@@ -38,6 +38,7 @@ bool() { # nama nilai -> on/off, gagal bila tidak dikenal
     *) echo "Nilai pilihan $1 tidak dikenal: $2 (pakai true/false)" >&2; exit 1 ;;
   esac
 }
+DZATUNNEL="$(bool dzatunnel "${DZATUNNEL:-false}")"
 NIKKI="$(bool nikki "${NIKKI:-false}")"
 OPENCLASH="$(bool openclash "${OPENCLASH:-false}")"
 TOMATO="$(bool tomato "${TOMATO:-false}")"
@@ -106,17 +107,18 @@ case "$PKGVER" in
     fi
     [ "$PROFIL" = umum ] && echo "PERINGATAN: modemdata hanya .apk cabang 25, dilewati untuk $PILIH." >&2 ;;
 esac
-PILIHAN="profil=$PROFIL,nikki=$NIKKI,openclash=$OPENCLASH,tomato=$TOMATO,adguard=$ADGUARD,jarviswrt=$JARVISWRT,tailscale=$TAILSCALE,panel_dzawrt=$PANEL_DZAWRT,optimasi_starlink=$OPTIMASI_STARLINK,tinyfilemanager=$TINYFILEMANAGER,alat_tambahan=$ALAT_TAMBAHAN,$([ "$PROFIL" = starlink ] && echo modemdata=off || echo modemdata=selalu-25)"
+PILIHAN="profil=$PROFIL,dzatunnel=$DZATUNNEL,nikki=$NIKKI,openclash=$OPENCLASH,tomato=$TOMATO,adguard=$ADGUARD,jarviswrt=$JARVISWRT,tailscale=$TAILSCALE,panel_dzawrt=$PANEL_DZAWRT,optimasi_starlink=$OPTIMASI_STARLINK,tinyfilemanager=$TINYFILEMANAGER,alat_tambahan=$ALAT_TAMBAHAN,$([ "$PROFIL" = starlink ] && echo modemdata=off || echo modemdata=selalu-25)"
 daftar() { # pasangan nama=nilai... -> nama yang on, koma; '-' bila kosong
   local out="" p
   for p in "$@"; do [ "${p#*=}" = on ] && out="${out:+$out,}${p%%=*}"; done
   echo "${out:--}"
 }
-APPS="$(daftar "nikki=$NIKKI" "openclash=$OPENCLASH" "tomato=$TOMATO" "adguard=$ADGUARD")"
+APPS="$(daftar "dzatunnel=$DZATUNNEL" "nikki=$NIKKI" "openclash=$OPENCLASH" "tomato=$TOMATO" "adguard=$ADGUARD")"
 PKGS="$(daftar "panel_dzawrt=$PANEL_DZAWRT" "jarviswrt=$JARVISWRT" "optimasi_starlink=$OPTIMASI_STARLINK")"
 DEPS=""; [ "$PROFIL" = umum ] && DEPS="sms-tool" # modemdata profil umum
 # Profil starlink tetap bisa tethering HP USB (RNDIS/CDC-Ether).
 [ "$PROFIL" = starlink ] && DEPS="$DEPS kmod-usb-net-rndis kmod-usb-net-cdc-ether"
+[ "$DZATUNNEL" = on ] && DEPS="$DEPS ca-bundle curl firewall4 ip-full kmod-dummy kmod-inet-diag kmod-nft-socket kmod-nft-tproxy kmod-tun yq"
 [ "$NIKKI" = on ] && DEPS="$DEPS ip-full kmod-dummy kmod-inet-diag kmod-nft-socket kmod-nft-tproxy kmod-tun yq"
 [ "$OPENCLASH" = on ] && DEPS="$DEPS bash ip-full kmod-tun kmod-nft-tproxy kmod-inet-diag luci-compat ruby ruby-yaml unzip"
 [ "$TOMATO" = on ] && DEPS="$DEPS kmod-tun ip-full"

@@ -22,6 +22,10 @@ on:
         type: choice
         default: '1024'
         options: ['512', '1024', '2048', '4096']
+      dzatunnel:
+        description: DzaTunnel + mihomo-meta (feed DzaWrt sendiri, 24 .ipk, 25 .apk)
+        type: boolean
+        default: false
       nikki:
         description: Nikki (24 .ipk, 25 .apk)
         type: boolean
@@ -85,6 +89,7 @@ jobs:
         env:
           GH_TOKEN: '${{ github.token }}'
           PROFIL: '${{ inputs.profil }}'
+          DZATUNNEL: '${{ inputs.dzatunnel }}'
           NIKKI: '${{ inputs.nikki }}'
           OPENCLASH: '${{ inputs.openclash }}'
           TOMATO: '${{ inputs.tomato }}'

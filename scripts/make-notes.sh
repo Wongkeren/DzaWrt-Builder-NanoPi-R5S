@@ -33,6 +33,7 @@ tambah_app() { # kunci teks
     APPS_ID="${APPS_ID:+$APPS_ID, }$2"
   fi
 }
+tambah_app dzatunnel "DzaTunnel (feed DzaWrt)"
 tambah_app nikki "Nikki $V_NIKKI"
 tambah_app openclash "OpenClash $V_OPENCLASH (mihomo $V_MIHOMO)"
 tambah_app tomato "Tomato $V_TOMATO"
@@ -77,6 +78,7 @@ cat <<EOF
 - Modem manager / Manajer modem: $MODEM_TEKS
 - modemdata: $MODEMDATA
 EOF
+centang "DzaTunnel" dzatunnel
 centang "Nikki" nikki
 centang "OpenClash" openclash
 centang "Tomato Tunnel + xray" tomato
