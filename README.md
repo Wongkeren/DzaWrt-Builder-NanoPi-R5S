@@ -12,11 +12,13 @@ Builder firmware NanoPi R5S cabang 24 dan 25 saja, dengan pilihan workflow yang 
 | `profil` | `umum` seperti biasa; `starlink` tanpa manajer modem/modemdata, tethering HP USB RNDIS/CDC-Ether tetap; aplikasi mengikuti centang persis, tidak dicentang tidak masuk image | `umum` |
 | `manajer_modem` | **Hanya profil umum**: `wwand` atau `modemmanager` (pilih satu). **Profil starlink abaikan saja** — pilihan ini tidak dipakai dan tidak menggagalkan build, termasuk wwand di cabang 24 | `wwand` |
 | `rootfs_mib` | `512`, `1024`, `2048`, `4096` MiB | `1024` |
+| `dzatunnel` | DzaTunnel + mihomo-meta dari feed DzaWrt sendiri (24 .ipk, 25 .apk) | mati |
 | `nikki` | Nikki + core mihomo-meta (24 .ipk, 25 .apk) | mati |
 | `openclash` | OpenClash + core clash_meta (24 .ipk, 25 .apk) | mati |
 | `tomato` | Tomato Tunnel + tambahan xray (24 .ipk, 25 .apk) | mati |
 | `adguard` | AdGuard Home (inti `adguardhome` ImageBuilder; LuCI resmi cabang 25, cabang 24 LuCI AdGuard Home 24 buatan DzaWrt 1.0.2-r1 tertanam) | mati |
-| `jarviswrt` | JarvisWrt remote (saklar Remote bawaan OFF) | mati |
+| `jarviswrt` | JarvisWrt remote (saklar Remote bawaan OFF, otomatis menyertakan Tailscale + LuCI-nya) | mati |
+| `tailscale` | Tailscale + LuCI Tailscale Community (LuCI hanya cabang 25) | mati |
 | `optimasi_starlink` | Optimasi Starlink (dibuat oleh DzaWrt, saklar utama OFF) | mati |
 | `panel_dzawrt` | Panel DzaWrt | hidup |
 
